@@ -1,28 +1,152 @@
-# CodeRelay
+<p align="center">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Code[Relay] app icon">
+</p>
 
-A remote terminal relay server and CLI over WebSocket, enabling secure terminal access with session management and authentication.
+<h1 align="center">Code[Relay]</h1>
 
-## Features
+<p align="center">
+  <strong>Your coding agents, on every screen you own.</strong><br>
+  Run Claude Code, Codex and friends in real terminals on your Mac or Linux machine —<br>
+  then pick them up from your iPhone, iPad, Android phone or another computer.
+</p>
 
-- **WebSocket-based terminal relay** - Real-time bidirectional communication
-- **Session management** - Create, list, attach, and detach terminal sessions with tab-based switching
-- **Token-based authentication** - Secure access control with configurable tokens
-- **PTY sessions** - Interactive shell sessions with full terminal emulation
-- **Session persistence** - Detach and reattach to running sessions
-- **TLS encryption** - Optional NIO-SSL support for secure WebSocket connections
-- **Service management** - Run as a background service with launchd/brew services (macOS) or a systemd user unit (Linux)
-- **iOS client** - Native iOS app with terminal emulation, session tabs, and coding agent detection
-- **macOS client** - Native macOS app with menu-bar persistence, full keyboard shortcuts, and iOS feature parity
-- **Android client** - Native Android app (Jetpack Compose) with a real VT100 terminal, session tabs and recovery (in test-build distribution; see [CodeRelayAndroid](CodeRelayAndroid/))
-- **Multi-agent detection** - Pluggable coding agent registry (Claude Code, Codex, opencode, Copilot CLI, Cursor Agent, Droid) with per-agent tab colors
-- **Device pairing** - `claude-relay setup` prints a QR carrying a single-use, 5-minute pairing code; the app redeems it for its own revocable per-device token
-- **Push notifications** - Optional APNs/FCM alerts when an agent finishes or needs input, coalesced per workspace (off by default)
-- **Clipboard bridging** - Two-way: device→host image paste, and host→device via OSC 52, so tmux/vim/kitty copies land on the device clipboard
-- **Workspace rollups** - Sessions group by git root in the sidebar with an aggregate status badge
-- **Voice input** - Use your device's own dictation (or a dictation app) into the terminal; the apps ship no speech engine.
-- **Admin API** - Localhost-only HTTP API for service management and monitoring (64 KB request body cap)
-- **Config validation** - Two-layer validation: CLI client-side (fails fast on typos/bad values) + server-side (authoritative)
-- **Per-token session cap** - Configurable `maxSessionsPerToken` (default 50) prevents runaway clients from exhausting server resources
+<p align="center">
+  <a href="https://github.com/miguelriotinto/CodeRelay/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/miguelriotinto/CodeRelay?label=release&color=ff5a1f"></a>
+  <a href="https://github.com/miguelriotinto/coderelay-app/releases/latest"><img alt="Mac app" src="https://img.shields.io/github/v/release/miguelriotinto/coderelay-app?label=mac%20app&color=111111"></a>
+  <img alt="Platforms" src="https://img.shields.io/badge/clients-iOS%20%C2%B7%20iPadOS%20%C2%B7%20macOS%20%C2%B7%20Android%20%C2%B7%20Linux-333333">
+  <img alt="Server" src="https://img.shields.io/badge/server-macOS%20%C2%B7%20Linux-333333">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-333333"></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/hero.png" alt="Code[Relay] on a Mac, an Android phone and an iPhone, each attached to a Claude Code session on the same relay" width="100%">
+</p>
+
+---
+
+Start a long agent run at your desk, walk away, and keep steering it from your
+phone. Code[Relay] is a small server that keeps your terminal sessions alive on
+the machine that does the work, and native apps that attach to them from
+anywhere. Nothing runs in someone else's cloud: the relay is yours, your code
+never leaves your machines, and a dropped connection only means reattaching to
+exactly where you were.
+
+## Why you'll like it
+
+- **Sessions that outlive the connection.** Every session is a real login shell
+  on your machine, kept running by the relay. Close the laptop, lose signal on
+  the train, switch from phone to iPad — reattach and the full scrollback is
+  replayed in one frame, as if you never left.
+- **Made for coding agents.** Code[Relay] recognises Claude Code, Codex,
+  opencode, Copilot CLI, Cursor Agent and Droid, and shows at a glance which
+  sessions are **working** and which are **waiting for you**. Turn on push
+  notifications and your phone tells you the moment an agent finishes or needs
+  an answer.
+- **One sidebar, every machine.** Pair up to eight relays — the studio Mac, the
+  Linux build box, the laptop — and their sessions sit side by side, grouped by
+  server and by git repository, with a badge for whatever needs attention.
+- **Pairing in seconds.** `claude-relay setup` prints a QR code; scan it with
+  the app and you are in. The code is single-use and expires in five minutes;
+  each device gets its own token that you can revoke on its own.
+- **A terminal that feels native everywhere.** SwiftTerm on Apple platforms,
+  libvterm on Android and Linux: 256-colour and true-colour output, mouse
+  reporting, a key bar with Esc/Tab/Ctrl/arrows on touch screens, swipe to
+  scroll an agent's transcript, adjustable font size, and clickable links that
+  only ever open `http`, `https` and `mailto`.
+- **Clipboard in both directions.** Paste an image from your phone straight
+  into the session; anything a program copies with OSC 52 (tmux, vim, kitty,
+  Claude Code) lands on your device's clipboard.
+- **Yours, end to end.** Self-hosted, open source (MIT), TLS when you leave
+  your LAN, hashed tokens, a localhost-only admin API, rate-limited auth.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/images/iphone-sessions.png" alt="Sessions list on iPhone, grouped by server and repository"><br><sub><b>iPhone</b> — every session on every server, grouped by repository, with agent state</sub></td>
+    <td align="center" width="33%"><img src="docs/images/iphone-claude.png" alt="Claude Code running in a Code[Relay] session on iPhone"><br><sub><b>iPhone</b> — Claude Code in a live session, with the touch key bar</sub></td>
+    <td align="center" width="33%"><img src="docs/images/android-claude.png" alt="The same Claude Code session on Android"><br><sub><b>Android</b> — the same session, attached from a Pixel</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/images/ipad-claude.png" alt="Claude Code session on iPad"><br><sub><b>iPad</b> — a full-width terminal with the extended key bar</sub></td>
+    <td align="center"><img src="docs/images/android-workspace.png" alt="Android session drawer"><br><sub><b>Android</b> — the session drawer: servers, repositories, sessions</sub><br><br><img src="docs/images/duo-claude.png" alt="Code[Relay] on iPhone Duo"><br><sub><b>iPhone Duo</b> — edge to edge on both displays</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/mac-window.png" alt="Code[Relay] for Mac: sidebar with servers and sessions next to a Claude Code terminal" width="100%"><br>
+  <sub><b>Mac</b> — a native window with a sidebar and tabs, plus a menu-bar extra that keeps every session one click away</sub>
+</p>
+
+## Get it
+
+| You want to… | Get |
+|---|---|
+| **Host sessions on a Mac** | `brew install miguelriotinto/coderelay/coderelay` |
+| **Host sessions on Linux** (Arch/Omarchy, any systemd host) | the `coderelay-server-bin` package or tarball from the [latest release](https://github.com/miguelriotinto/CodeRelay/releases/latest) |
+| **Use them from an iPhone or iPad** | Code[Relay] for iOS — the App Store release is in review |
+| **Use them from a Mac** | [`CodeRelay-<version>.dmg`](https://github.com/miguelriotinto/coderelay-app/releases/latest), signed and notarized (Mac App Store release in review) |
+| **Use them from Android** | `coderelay-vX.Y.Z-android.apk` from the [latest release](https://github.com/miguelriotinto/CodeRelay/releases/latest) |
+| **Use them from a Linux desktop** | the `coderelay-bin` package or tarball from the [latest release](https://github.com/miguelriotinto/CodeRelay/releases/latest) |
+
+## Up and running in a minute
+
+```bash
+# 1. On the machine that runs your agents
+brew install miguelriotinto/coderelay/coderelay
+claude-relay setup                 # starts the relay and prints a pairing QR
+
+# 2. Optional: let Claude Code report its own state (working / waiting)
+claude-relay hook install
+```
+
+**3.** Open Code[Relay] on your phone, tap **Pair**, scan the QR — and start a
+session. Run `claude` in it, put the phone in your pocket, and come back to it
+from any other device.
+
+> Off your home network? Turn on TLS (below) and connect with `wss://`, or reach
+> the relay over Tailscale / a VPN with a certificate. On a LAN, plain `ws://`
+> just works.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph host["Your Mac or Linux machine"]
+    direction TB
+    pty1["zsh · claude"]
+    pty2["zsh · swift test"]
+    pty3["zsh · vim"]
+    relay["claude-relay-server<br/>sessions · scrollback · agent state"]
+    pty1 --- relay
+    pty2 --- relay
+    pty3 --- relay
+  end
+  relay <-- "WebSocket (TLS optional)<br/>token per device" --> iphone["iPhone / iPad"]
+  relay <--> mac["Mac"]
+  relay <--> android["Android"]
+  relay <--> linux["Linux desktop"]
+  relay -. "push: finished / needs input" .-> apns["APNs · FCM"]
+```
+
+The relay (`claude-relay-server`, Swift + SwiftNIO) owns the PTYs. Each session
+keeps a scrollback ring buffer, so any client can attach, detach and reattach;
+on attach the server resizes the PTY to the client's grid, replays the buffer,
+then streams live output. It answers terminal queries itself (so no reply ever
+arrives a network round-trip late as stray typed text), watches each session's
+output to tell a working agent from a waiting one, and — if you enable it —
+sends a coalesced push per repository when an agent finishes or needs you.
+`claude-relay` is the CLI for setup, tokens, sessions, config and logs, talking
+to a localhost-only admin API.
+
+The clients share as much as they can: the iOS and Mac apps share one Swift
+client library and UI atoms; the Android and Linux apps compile the same Kotlin
+sources. Protocol rules that must agree — link safety, pairing URLs — are
+tested against one shared set of JSON vectors in both languages.
+
+---
+
+# Reference
 
 ## Architecture
 
@@ -39,7 +163,7 @@ The macOS server/CLI and the two Apple clients are built from one Swift package;
 
 **Android client (separate Gradle project, `CodeRelayAndroid/`):**
 
-- A native Jetpack Compose app that re-implements the client stack in Kotlin (protocol, WebSocket transport via OkHttp, session coordinator + recovery, and a real VT100 terminal via ConnectBot `termlib`). It speaks the identical wire protocol to the same server. The APK is published with every [release](https://github.com/miguelriotinto/CodeRelay/releases) (`vX.Y.Z` tags, under its own **Android client** section) next to the Linux client and server; interim test builds also appear as `android-v*` pre-releases — see [`CodeRelayAndroid/RELEASE.md`](CodeRelayAndroid/RELEASE.md).
+- A native Jetpack Compose app that re-implements the client stack in Kotlin (protocol, WebSocket transport via OkHttp, session coordinator + recovery, and a real VT100 terminal via ConnectBot `termlib`). It speaks the identical wire protocol to the same server. The release-signed APK is published with every [release](https://github.com/miguelriotinto/CodeRelay/releases) (`vX.Y.Z` tags, under its own **Android client** section) next to the Linux client and server — see [`CodeRelayAndroid/RELEASE.md`](CodeRelayAndroid/RELEASE.md).
 
 ## Installation
 
@@ -99,7 +223,7 @@ Binaries will be in `.build/release/`:
 - `claude-relay` - CLI tool
 - `claude-relay-server` - Server daemon
 
-## Quick Start
+## Setup in detail
 
 ### 1. Install and pair
 
@@ -296,7 +420,7 @@ swift build
 ### Run Tests
 
 ```bash
-swift test                                    # All SPM tests (5 targets)
+swift test                                    # All SPM tests (4 test targets)
 swift test --filter CodeRelayKitTests       # Specific suite
 swift test --filter testTokenGeneration       # Specific test
 ```
@@ -364,6 +488,7 @@ CodeRelay/
 │   ├── terminal/               # VT100 terminal (ConnectBot termlib) + session view model
 │   ├── feature-servers|workspace|settings/  # Compose UI features
 │   └── app/                    # Nav graph, MainActivity, connection wiring
+├── CodeRelayLinux/           # Linux desktop client (Compose Desktop; compiles the Android modules' sources)
 ├── Tests/
 │   ├── CodeRelayKitTests/    # Protocol, CodingAgent, ActivityState, SessionState, TokenGenerator, ConnectionQuality, RelayConfig, MessageEnvelope
 │   ├── CodeRelayServerTests/ # SessionManager, TokenStore, RateLimiter, RingBuffer, ConfigValidation, ActivityMonitor, AdminRoutesEndpoint
@@ -514,3 +639,16 @@ MIT License - see [LICENSE](LICENSE) for details.
 - **GitHub**: https://github.com/miguelriotinto/CodeRelay
 - **Homebrew Tap**: https://github.com/miguelriotinto/homebrew-coderelay
 - **Issues**: https://github.com/miguelriotinto/CodeRelay/issues
+
+---
+
+<p align="center">
+  <sub>Part of the Code[] family:
+  <a href="https://github.com/miguelriotinto/codewhisper-app">Code[Whisper]</a> ·
+  <a href="https://github.com/miguelriotinto/CodeRelay">Code[Relay]</a> ·
+  <a href="https://github.com/miguelriotinto/homebrew-codeproxy">Code[Proxy]</a> ·
+  <a href="https://github.com/miguelriotinto/codemark-app">Code[Mark]</a> ·
+  <a href="https://github.com/miguelriotinto/codelock-app">Code[Lock]</a> ·
+  <a href="https://github.com/miguelriotinto/codegrid-app">Code[Grid]</a> ·
+  <a href="https://github.com/miguelriotinto/codedock-app">Code[Dock]</a></sub>
+</p>

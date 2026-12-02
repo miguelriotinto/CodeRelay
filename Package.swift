@@ -31,7 +31,7 @@ let dependencies: [Package.Dependency] = [
 ]
 
 // Server integration tests drive a real WebSocket server through the Swift
-// client library on Apple platforms. On Linux those three files are excluded
+// client library on Apple platforms. On Linux those four files are excluded
 // and the same scenarios run through the NIO-based test client instead.
 var serverTestDependencies: [Target.Dependency] = ["CodeRelayServer", "CodeRelayKit"]
 var serverTestExcludes: [String] = []
