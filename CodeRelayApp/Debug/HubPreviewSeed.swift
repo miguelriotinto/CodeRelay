@@ -21,8 +21,18 @@ enum HubPreviewSeed {
         func loadToken(for connectionId: UUID) throws -> String? { connectionId == tokenId ? borrowed : nil }
     }
 
+    /// `CODERELAY_HUB_SEED_TOKEN=<token>` (with `CODERELAY_HUB_SEED=1`) seeds ONE
+    /// live server instead — the loopback relay, authenticated with that token
+    /// (e.g. from `claude-relay token create --label readme-demo`) — for README
+    /// screenshots of real sessions. Still the isolated suite: nothing of the
+    /// real app is read or written, and the token is never stored.
+    static var demoToken: String? { ProcessInfo.processInfo.environment["CODERELAY_HUB_SEED_TOKEN"] }
+
     static func bookmarks() -> [ConnectionConfig] {
-        [ConnectionConfig(name: "studio", host: "127.0.0.1", port: 9200, enabled: true),
+        if demoToken != nil {
+            return [ConnectionConfig(name: "studio", host: "127.0.0.1", port: 9200, enabled: true)]
+        }
+        return [ConnectionConfig(name: "studio", host: "127.0.0.1", port: 9200, enabled: true),
          ConnectionConfig(name: "build-box", host: "10.0.0.9", port: 9200, enabled: true),
          ConnectionConfig(name: "laptop", host: "10.0.0.10", port: 9200, enabled: false)]
     }
@@ -38,7 +48,7 @@ enum HubPreviewSeed {
         store.saveAll(list)
         let state = HubStateStore(keyPrefix: keyPrefix, deviceId: deviceId, defaults: defaults)
         state.markMigrated()
-        return (defaults, store, Tokens(tokenId: list[0].id, borrowed: borrowLoopbackToken()), state)
+        return (defaults, store, Tokens(tokenId: list[0].id, borrowed: demoToken ?? borrowLoopbackToken()), state)
     }
 
     /// The first bookmark borrows the real token of the user's loopback bookmark

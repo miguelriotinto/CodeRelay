@@ -91,6 +91,12 @@ struct CodeRelayApp: App {
     /// The one hub (multi-server spec §8.2): owned here, not by a view that can
     /// be recreated, so a deep link that arrives during launch has a target.
     @StateObject private var hub = IOSServerHubFactory.make()
+
+    #if DEBUG
+    private static var isSeededRun: Bool { HubPreviewSeed.isEnabled }
+    #else
+    private static let isSeededRun = false
+    #endif
     @State private var showSplash = true
     @State private var pendingPairing: PairingURL?
 
@@ -116,9 +122,27 @@ struct CodeRelayApp: App {
             .task {
                 // Request notification permission once the UI is up, if the
                 // user hasn't disabled push in settings.
-                if AppSettings.shared.pushNotificationsEnabled {
+                // Not in a seeded screenshot run: the permission prompt is a
+                // system alert that no script can dismiss.
+                if AppSettings.shared.pushNotificationsEnabled, !Self.isSeededRun {
                     pushDelegate.requestAndRegister()
                 }
+                #if DEBUG
+                // `CODERELAY_HUB_SEED_OPEN=<session uuid>`: open that session the
+                // way a tapped session link does, once the seeded hub has listed
+                // it, then lower the keyboard (README screenshots).
+                if let id = ProcessInfo.processInfo.environment["CODERELAY_HUB_SEED_OPEN"],
+                   let url = URL(string: "coderelay://session/\(id)") {
+                    try? await Task.sleep(for: .seconds(4))
+                    await route(url)
+                    // A screenshot of the terminal, not of the keyboard (repeated:
+                    // the end of the replay focuses the terminal again).
+                    for _ in 0..<5 {
+                        try? await Task.sleep(for: .seconds(2))
+                        NotificationCenter.default.post(name: .terminalResignFocus, object: nil)
+                    }
+                }
+                #endif
             }
         }
     }

@@ -7,6 +7,12 @@ final class AppSettings: ObservableObject {
 
     private init() {
         AppSettings.removeOptimizerSettings(defaults: .standard)
+        #if DEBUG
+        // A seeded screenshot run is an unsandboxed debug build with fresh
+        // defaults: the one-time cleanup would delete the real app's keychain
+        // item, and macOS stops the run with a keychain prompt.
+        if HubPreviewSeed.isEnabled { return }
+        #endif
         AppSettings.migrateSpeechRemoval(
             defaults: .standard,
             directories: AppSettings.legacySpeechDirectories,
