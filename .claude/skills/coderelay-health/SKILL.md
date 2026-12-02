@@ -23,10 +23,11 @@ skill — report and let the user decide.
    and `homebrew` jobs succeeded.
 
 ### Android
-1. Latest `android-v*` tag: `gh release list --limit 10`.
-2. Its APK asset exists and `versionName` in the tag matches
-   `versionName` in `CodeRelayAndroid/app/build.gradle.kts`. If gradle is
-   ahead of the tag → flag "unreleased Android changes".
+1. Latest `v*` release: `gh release list --limit 10`.
+2. It has a `coderelay-vX.Y.Z-android.apk` asset, and the APK's `versionName`
+   (`aapt2 dump badging`, as in `/coderelay-deploy`) matches `versionName` in
+   `CodeRelayAndroid/app/build.gradle.kts`. If gradle is ahead → flag
+   "unreleased Android changes".
 
 ### iOS / macOS
 Builds are made by `apple-release.yml` on GitHub Actions, never locally, so
@@ -50,7 +51,7 @@ local archives and `$TMPDIR` logs are not evidence.
 | Platform | Deployed/Published | Source of truth | Status |
 |---|---|---|---|
 | Server | vX.Y.Z (PID …) | Formula vX.Y.Z, code vX.Y.Z | ✅/⚠️ |
-| Android | android-vX (APK vc NN) | gradle vc NN | ✅/⚠️ |
+| Android | vX.Y.Z APK (vc NN) | gradle vc NN | ✅/⚠️ |
 | iOS | ios-build-NNN, run ✓ | commits since tag | ✅/⚠️ |
 | macOS | mac-build-NNN, run ✓ | commits since tag | ✅/⚠️ |
 

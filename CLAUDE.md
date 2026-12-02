@@ -98,7 +98,7 @@ All WebSocket messages use `MessageEnvelope`: `{"type":"<type_string>","payload"
 
 ### Clipboard Bridging (F11)
 
-Two-way clipboard: device→host was already covered by `paste_image` (base64 PNG → `MacClipboardService`). Host→device is F11: `PTYSession.handleOutput` runs `OSC52Parser` (a pure, tested value type) over the raw PTY stream, decoding OSC 52 clipboard-write sequences (`ESC ] 52 ; <sel> ; <base64> BEL`, or `ESC \` terminator; `?` read-requests are ignored so the device clipboard never leaks into the session; 1 MB decoded cap). A match fires `clipboardHandler`, which `RelayMessageHandler` forwards as a new `clipboard_update` `ServerMessage`. The client (`RelayConnection.onClipboardUpdate` → `SharedSessionCoordinator`) writes it to the device clipboard via the cross-platform `DeviceClipboard` seam (`UIPasteboard`/`NSPasteboard`), **only for the active session** so a background session's copy can't hijack the pasteboard. Any PTY tool that already speaks OSC 52 (tmux, vim, kitty) gets clipboard-to-device sync with no per-tool integration. Host auto-provisioning (the spec's other, "exploratory" F11 half) is intentionally deferred.
+Two-way clipboard: device→host was already covered by `paste_image` (base64 PNG → `MacClipboardService`). Host→device is F11: `PTYSession.handleOutput` runs `OSC52Parser` (a pure, tested value type) over the raw PTY stream, decoding OSC 52 clipboard-write sequences (`ESC ] 52 ; <sel> ; <base64> BEL`, or `ESC \` terminator; `?` read-requests are ignored so the device clipboard never leaks into the session; 1 MB decoded cap). A match fires `clipboardHandler`, which `RelayMessageHandler` forwards as a new `clipboard_update` `ServerMessage`. The client (`RelayConnection.onClipboardUpdate` → `SharedSessionCoordinator`) writes it to the device clipboard via the cross-platform `DeviceClipboard` seam (`UIPasteboard`/`NSPasteboard`), **only for the active session** so a background session's copy can't hijack the pasteboard. Any PTY tool that already speaks OSC 52 (tmux, vim, kitty) gets clipboard-to-device sync with no per-tool integration. The other F11 half is Device Pairing, below.
 
 ### Clickable Terminal Links
 
@@ -253,8 +253,8 @@ layouts). `ServersScreen(viewModel, hub)` is management with Enabled switches;
 the Attach sheet goes through `hub.attachRemote` so another server is detached
 first. On every client the Attach sheet lists **every live server's** attachable
 sessions (`hub.attachableSessions()`, fetched concurrently, grouped under server
-headers when there is more than one) and attaches on the row's own server; it
-used to ask only the focus server, so a second server's sessions were never offered. There is no Auto Connect setting any more.
+headers when there is more than one) and attaches on the row's own server.
+There is no Auto Connect setting.
 
 **Session takeover notices** (spec `docs/superpowers/specs/2026-10-31-session-takeover-notices-design.md`; all four clients). Each coordinator diffs every session-list application against a per-server persisted baseline (token-stamped, discarded silently on token change; **diff-only, never renders**). The `.enable`/`ENABLE` reason is silent and clears the baseline before the dial. A steal reports only if the id was still in the baseline or still listed (no double reports); a local terminate removes the id from the baseline before the send. Losses go to the hub-level `SessionLossCollector`: dedupe per batch, 120 s repeat suppression, 1 s live debounce, nesting holds (epoch); the fan-out hold closes when every slot's `awaitPassFinished()` returns or after 10 s, never blocks callers, and `stop()` resets. The Mac app attaches `sessionLossAlert(_:isTopmost:onOK:)` to the root and every sheet's content, enabled only on the topmost presenter. iOS hosts it — and every other workspace alert — in `AlertOverlayWindow`, a pass-through window above the app, because a sheet requested on a presenter while an alert there is still animating in wedges that presenter for good (the dead sidebar button on iPhone Duo; `AlertOverlayWindowTests`). Its binding setter ignores `false`, so an unread alert survives a presenter change and only OK (`hub.dismissTakenAlert()`) clears it; a batch landing while it is up merges into it (both platforms). Android/Linux show one root `AlertDialog` in `HubWorkspaceScreen` outside `key(slot)`. In Kotlin `LostSession`/`SessionBaseline` live in core-protocol (`relay.protocol`) to avoid a storage-session cycle, with typealiases in `relay.session.hub`.
 
@@ -286,8 +286,8 @@ never delivers and an RPC chain parked behind a slow reply; the view model's
 5 s backstop covers the reload path only. The sheet is hosted on the workspace
 view, NOT on the per-coordinator child (which is re-keyed on a cross-server
 switch), and on iPhone the sidebar sheet steps aside before it or the
-management sheet presents (one sheet per presenter). The inline
-`SessionLoadingOverlay` is gone on every platform: the Kotlin clients share
+management sheet presents (one sheet per presenter). This sheet is the only
+loading UI on every platform: the Kotlin clients share
 `SessionLoadingPresentation`/`SessionLoadingSheetModel` in `core-session` and
 `SessionLoadingSheetHost` in `feature-workspace`, hosted by `WorkspaceScreen(hub)`
 above the per-server pane. The phase is set by
@@ -445,7 +445,7 @@ above: `SessionController.isForeignError` (Swift + Kotlin) refuses to let an
 `.error` whose message is exactly `"No session attached"` resolve any waiter
 other than `detach`'s. Deliberately one exact string — dropping anything
 *unrecognized* would hang the waiter to its 10 s timeout, and a timeout poisons
-the socket (`desyncedGeneration`) **and now tears it down**
+the socket (`desyncedGeneration`) **and tears it down**
 (`markConnectionDead()`, generation-guarded — see "Connection Health"), which is
 worse than surfacing a wrong error.
 
@@ -494,7 +494,7 @@ App-side (not in `config.json`, stored via `@AppStorage`): `terminalScrollbackLi
 
 ## Device Pairing (F11, second half)
 
-This is the second, previously-deferred half of the F11 spec; the first half (Clipboard Bridging via OSC 52) shipped earlier and is documented above.
+The other F11 half is Clipboard Bridging (OSC 52), above.
 
 `claude-relay setup` mints a **single-use pairing code** (8 chars Crockford
 Base32 = 40 bits, 5-minute TTL) via `POST /pair/create` on the localhost-only
@@ -545,9 +545,8 @@ formula's plist is installed) and
 would bind `wsPort`. `ServiceManagerDetector` resolves the owner and every
 service command nudges with the correct command instead of driving the wrong
 label; `load` refuses to create a second manager unless `--force` is passed.
-Before this existed, `start`/`stop`/`restart`/`unload` failed outright on a
-Homebrew install while `status`/`health` worked, because only the latter two go
-through the admin HTTP API.
+Only `status`/`health` go through the admin HTTP API; the other service commands
+drive a launchd label, so they need the detector to pick the right one.
 
 On **Linux** the equivalent is `SystemdUnitDetector`: one unit name
 (`claude-relay.service`) with up to two files — packaged
@@ -632,20 +631,8 @@ Load-bearing details, each documented at its site:
 
 ## MCP Tools: code-review-graph
 
-**IMPORTANT: This project has a knowledge graph. ALWAYS use the
-code-review-graph MCP tools BEFORE using Grep/Glob/Read to explore
-the codebase.** The graph is faster, cheaper (fewer tokens), and gives
-you structural context (callers, dependents, test coverage) that file
-scanning cannot.
-
-### When to use graph tools FIRST
-
-- **Exploring code**: `semantic_search_nodes` or `query_graph` instead of Grep
-- **Understanding impact**: `get_impact_radius` instead of manually tracing imports
-- **Code review**: `detect_changes` + `get_review_context` instead of reading entire files
-- **Finding relationships**: `query_graph` with callers_of/callees_of/imports_of/tests_for
-- **Architecture questions**: `get_architecture_overview` + `list_communities`
-
-Fall back to Grep/Glob/Read **only** when the graph doesn't cover what you need.
-
-The graph auto-updates on file changes (via a PostToolUse hook).
+This project has a code-review-graph knowledge graph, kept current by a PostToolUse hook.
+Use it for structural questions (callers and callees, the impact radius of a change, which
+tests cover a symbol, architecture, review context for a diff), where it also sees
+dependents reached through re-exports that text search misses. Use Grep/Read for text,
+string literals, config keys and file contents.
