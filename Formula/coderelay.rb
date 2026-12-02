@@ -1,14 +1,14 @@
 class Coderelay < Formula
   desc "Remote terminal relay server and CLI over WebSocket"
   homepage "https://github.com/miguelriotinto/CodeRelay"
-  url "https://github.com/miguelriotinto/CodeRelay/archive/refs/tags/v0.3.52.tar.gz"
-  sha256 "91b8b40eefd73bdfb512f11807525d365c6965b877b018a3396f6554f5731e74"
+  url "https://github.com/miguelriotinto/CodeRelay/archive/refs/tags/v0.3.53.tar.gz"
+  sha256 "5deda763384b5d9f44228061bcff6f8677036dcf26ee21d073682b84d89ccab1"
   license "MIT"
   head "https://github.com/miguelriotinto/CodeRelay.git", branch: "main"
 
   bottle do
-    root_url "https://github.com/miguelriotinto/CodeRelay/releases/download/v0.3.52"
-    sha256 cellar: "/opt/homebrew/Cellar", arm64_golden_gate: "2d5540ded1f9d62c7a8157d762c7ee96667c2adc6347a0fcde79dc0a3e325a81"
+    root_url "https://github.com/miguelriotinto/CodeRelay/releases/download/v0.3.53"
+    sha256 cellar: "/opt/homebrew/Cellar", arm64_golden_gate: "1945b57b991e3bc0e1c349a75157aa65509a8e0ad4de583c7a9837dbca64c364"
   end
 
   depends_on xcode: ["15.0", :build]
