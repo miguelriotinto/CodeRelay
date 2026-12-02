@@ -200,6 +200,9 @@ class SessionHandshake internal constructor(
                 //    `listSessions()` is TOKEN-scoped server-side — that IS the
                 //    answer to "what do I own", and the server is authoritative.
                 narrate(SessionLoadPhase.LoadingSessions)
+                // What was on screen when the list was asked for. A selection
+                // made after that is newer than the list and is not judged by it.
+                val activeBeforeList = coordinator.activeSessionId.value
                 val owned = coordinator.sessionController.listSessions()
                 if (coordinator.isTornDown) return false
 
@@ -208,6 +211,18 @@ class SessionHandshake internal constructor(
                 val lost = coordinator.applyServerSessions(owned)
                 if (reason.reportsLosses) coordinator.reportLosses(lost)
                 if (coordinator.isTornDown) return false
+
+                // 5. The session on screen, judged by the list. Gone from it:
+                //    another device took it (or it ended) while this one was
+                //    away and missed the push, so it leaves the pane — the diff
+                //    above already reported it. Re-attaching a session that is
+                //    still listed is the caller's job (recovery, after this).
+                val activeId = coordinator.activeSessionId.value
+                if (activeId != null && activeId == activeBeforeList &&
+                    owned.none { it.id == activeId && !it.state.isTerminal }
+                ) {
+                    coordinator.cleanUpStolenSession(activeId, refetch = false)
+                }
 
                 // A completed handshake means the connection is demonstrably
                 // healthy: clear any stale failure banners from an earlier pass.

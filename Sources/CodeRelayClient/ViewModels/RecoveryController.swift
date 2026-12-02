@@ -323,60 +323,27 @@ final class RecoveryController {
         }
     }
 
-    /// Restores auth + active session on the current connection.
+    /// Restores the workspace on the socket recovery just put in: the same
+    /// handshake every other entry runs (authenticate → list → render), which
+    /// then re-attaches the session on screen ONLY if the list still carries it.
+    ///
+    /// The order is the fix. This used to resume the on-screen session first
+    /// and refresh the list only on success — but a device coming back from
+    /// background or sleep is exactly the one whose session another device may
+    /// have taken. The server refused the resume (the token no longer owns
+    /// it), the error branch returned, and the stale strip stayed up with the
+    /// taken session still in it. The list is what tells us what we missed.
     func restoreSession(generation: UInt64, userInitiated: Bool) async {
         coordinator.recoveryPhase = .authenticating
         coordinator.sessionController?.resetAuth()
-        do {
-            let controller = try await coordinator.ensureAuthenticated()
-            guard !coordinator.isTornDown, generation == recoveryGeneration else { return }
-            if let activeId = coordinator.activeSessionId {
-                coordinator.recoveryPhase = .resuming
-                coordinator.terminalViewModels[activeId]?.resetForReplay()
-                let grid = coordinator.gridForRequest
-                try await controller.resumeSession(id: activeId, cols: grid.cols, rows: grid.rows)
-                guard !coordinator.isTornDown, generation == recoveryGeneration else { return }
-                coordinator.wireTerminalOutput(to: activeId)
-            }
-        } catch is CancellationError {
-            recoveryLog.info("restoreSession cancelled (gen=\(generation))")
-            return
-        } catch {
-            recoveryLog.error("restoreSession failed (gen=\(generation)): \(error.localizedDescription, privacy: .public)")
-            guard !coordinator.isTornDown, generation == recoveryGeneration else { return }
-            coordinator.recoveryFailed = true
-            // App-level errors leave the connection intact — user can retry without reconnecting
-            if SharedSessionCoordinator.isApplicationLevelError(error) {
-                if case SessionController.SessionError.authenticationFailed = error {
-                    // Token rejected: stop auto-recovery entirely until the
-                    // user re-pairs. Prevents the reconnect storm that trips
-                    // the server's rate limiter.
-                    authRejected = true
-                }
-                // Session no longer exists / invalid transition / etc. The
-                // socket itself is fine — clear the active session and surface
-                // a recoverable error. Don't tear the workspace down via
-                // connectionTimedOut.
-                if let activeId = coordinator.activeSessionId {
-                    coordinator.evictTerminal(for: activeId)
-                    coordinator.activeSessionId = nil
-                }
-                coordinator.sessionAttachError = coordinator.friendlyAttachErrorMessage(error)
-                coordinator.sessionAttachFailed = true
-            } else {
-                coordinator.connectionTimedOut = true
-            }
-            recordAutoRecoveryOutcome(success: false, userInitiated: userInitiated)
-            return
-        }
-
-        recoveryLog.info("restoreSession success (gen=\(generation))")
-        recordAutoRecoveryOutcome(success: true, userInitiated: userInitiated)
+        // Attachment is per socket on the server: nothing is attached on this one.
+        if coordinator.activeSessionId != nil { coordinator.activeNeedsReattach = true }
+        let ok = await coordinator.performHandshake(reason: .wake)
         guard !coordinator.isTornDown, generation == recoveryGeneration else { return }
-        // Same contract as every other entry: the pane is repopulated from the
-        // server's token-scoped list, and a session another device took while we
-        // were disconnected is announced here (we missed its live push).
-        await coordinator.performHandshake(reason: .wake)
+        // A failed handshake has already surfaced its error and set
+        // `recoveryFailed` (and armed the auth gate on a rejected token).
+        recoveryLog.info("restoreSession \(ok ? "success" : "failed", privacy: .public) (gen=\(generation))")
+        recordAutoRecoveryOutcome(success: ok, userInitiated: userInitiated)
     }
 
     /// Cancels any in-flight recovery and clears recovery UI state. Bumps

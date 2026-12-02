@@ -43,7 +43,8 @@ final class SharedSessionCoordinatorGridTests: SessionControllerTestCase {
     /// request that actually went out.
     private static func answerEverything(
         protocolVersion: Int,
-        failResumeOf failing: UUID? = nil
+        failResumeOf failing: UUID? = nil,
+        listing listed: [SessionInfo] = []
     ) -> (ClientMessage) -> ServerMessage? {
         { message in
             switch message {
@@ -52,7 +53,7 @@ final class SharedSessionCoordinatorGridTests: SessionControllerTestCase {
             case .sessionResume(let id, _, _, _):
                 return id == failing ? .error(code: 404, message: "gone") : .sessionResumed(sessionId: id)
             case .sessionAttach(let id, _, _): return .sessionAttached(sessionId: id, state: "active-attached")
-            case .sessionList: return .sessionList(sessions: [])
+            case .sessionList: return .sessionList(sessions: listed)
             default: return nil
             }
         }
@@ -204,13 +205,14 @@ final class SharedSessionCoordinatorGridTests: SessionControllerTestCase {
 
     /// The recovery restore is a resume too: after a socket swap the server
     /// replays into a pane whose size it has never seen on this connection.
-    ///
-    /// Asserted on the wire as soon as the resume goes out. What follows it,
-    /// `performHandshake(reason: .wake)`, runs as its own task and retries
-    /// with ~3.75 s of backoff against the unopened `RelayConnection`; only
-    /// `tearDown()` (via `handshake.invalidate()`) cancels it, so the test
-    /// tears the coordinator down once the assertion's evidence is in.
+    /// The resume follows the `.wake` handshake's list (which must still carry
+    /// the session — see `RecoveryRestoreListsFirstTests`), so the socket is
+    /// marked connected and the list scripted to include `first`.
     func testRecoveryRestorePutsTheGridOnTheResume() async throws {
+        coordinator.connection._testOnly_setState(.connected)
+        coordinator.connection._testOnly_sendSink = []
+        conn.autoRespond = Self.answerEverything(
+            protocolVersion: CodeRelayKit.protocolVersion, listing: [session(first), session(second)])
         activateFirstAndReportPane(cols: 104, rows: 33)
 
         let restore = Task {

@@ -165,6 +165,11 @@ public final class SessionHandshake {
                 if connection.state != .connected {
                     coordinator.recoveryPhase = .reconnecting
                     setLoadPhase(.connecting)
+                    // Before the await: it stays owed across retries, since a
+                    // failed attempt drops the socket below, and the attempt
+                    // that finally succeeds runs on a socket the session on
+                    // screen was never attached to.
+                    if coordinator.activeSessionId != nil { coordinator.activeNeedsReattach = true }
                     try await connection.forceReconnect()
                 }
 
@@ -181,6 +186,9 @@ public final class SessionHandshake {
                 //    `listSessions()` is TOKEN-scoped server-side — that IS the
                 //    answer to "what do I own", and the server is authoritative.
                 setLoadPhase(.loadingSessions)
+                // What was on screen when the list was asked for. A selection
+                // made after that is newer than the list and is not judged by it.
+                let activeBeforeList = coordinator.activeSessionId
                 let owned = try await controller.listSessions()
                 guard !coordinator.isTornDown else { return false }
 
@@ -191,6 +199,26 @@ public final class SessionHandshake {
                     await coordinator.reportLosses(lost)
                 }
                 guard !coordinator.isTornDown else { return false }
+
+                // 5. The session on screen, judged by the list — never before
+                //    it. Gone from the list: another device took it (or it
+                //    ended) while this one was away and missed the push, so it
+                //    leaves the pane; the diff above already reported it.
+                //    Still listed on a replaced socket: re-attach it, or the
+                //    pane looks live while the server drops every keystroke.
+                if let activeId = coordinator.activeSessionId, activeId == activeBeforeList {
+                    if !owned.contains(where: { $0.id == activeId && !$0.state.isTerminal }) {
+                        handshakeLog.info("active session \(activeId, privacy: .public) no longer owned — dropping it")
+                        coordinator.cleanUpStolenSession(activeId, refetch: false)
+                    } else if coordinator.activeNeedsReattach {
+                        do {
+                            try await coordinator.reattachActiveSession(using: controller)
+                        } catch let error where SharedSessionCoordinator.isApplicationLevelError(error) {
+                            coordinator.abandonActiveSession(after: error)
+                        }
+                        guard !coordinator.isTornDown else { return false }
+                    }
+                }
 
                 // A completed handshake means the connection is demonstrably
                 // healthy: clear any stale failure banners from an earlier pass.

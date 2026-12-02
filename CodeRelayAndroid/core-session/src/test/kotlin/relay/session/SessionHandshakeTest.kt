@@ -110,6 +110,30 @@ class SessionHandshakeTest {
     }
 
     /**
+     * Takeover while away: the session on screen was attached by another device
+     * and this one missed the push. The wake list no longer carries it, so it
+     * leaves the pane instead of lingering as a stale, unattached tab.
+     */
+    @Test
+    fun `wake handshake drops the on-screen session the list no longer carries`() = runTest {
+        val h = harness(this)
+        h.surface.sessionsOnServer = listOf(session(ARYA, "Arya"), session(BRAN, "Bran"))
+        h.coord.performHandshake(SessionHandshake.Reason.LAUNCH)
+        h.coord.switchToSession(ARYA)
+        advanceUntilIdle()
+        assertEquals(ARYA, h.coord.activeSessionId.value, "sanity: Arya is on screen")
+
+        h.surface.sessionsOnServer = listOf(session(BRAN, "Bran"))
+        val ok = h.coord.performHandshake(SessionHandshake.Reason.WAKE)
+        advanceUntilIdle()
+
+        assertTrue(ok)
+        assertNull(h.coord.activeSessionId.value, "a session this token no longer owns is not kept on screen")
+        assertEquals(listOf(BRAN), h.coord.activeSessions.value.map { it.id })
+        assertNull(h.coord.terminalCache.view(ARYA), "its terminal is evicted")
+    }
+
+    /**
      * Owning zero sessions is a legitimate ANSWER, not a failure: it must not
      * retry (which would delay the empty pane behind ~3.75 s of backoff) and must
      * not surface an error.

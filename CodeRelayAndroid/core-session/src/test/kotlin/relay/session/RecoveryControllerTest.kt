@@ -42,6 +42,9 @@ class RecoveryControllerTest {
         val resumeCalls = AtomicInteger(0)
         val fetchCalls = AtomicInteger(0)
         val sleeps = mutableListOf<Long>()
+        val callOrder = mutableListOf<String>()
+        /** What the list fetch does to the attachment (e.g. drops a taken session). */
+        var fetchBehavior: () -> Unit = {}
         val suppressLog = mutableListOf<Boolean>()
 
         var reconnectBehavior: suspend (attempt: Int) -> Unit = { /* success */ }
@@ -57,13 +60,41 @@ class RecoveryControllerTest {
             needsRestore = { staleAttachment },
             reconnect = { reconnectCalls.incrementAndGet(); reconnectBehavior(reconnectAttempt++) },
             reauth = { reauthCalls.incrementAndGet(); reauthBehavior() },
-            resumeActive = { resumeCalls.incrementAndGet(); resumeBehavior() },
-            fetchSessions = { fetchCalls.incrementAndGet() },
+            resumeActive = { resumeCalls.incrementAndGet(); callOrder.add("resume"); resumeBehavior() },
+            fetchSessions = { fetchCalls.incrementAndGet(); callOrder.add("fetch"); fetchBehavior() },
             suppressSends = { suppressLog.add(it) },
             isApplicationLevelError = { appLevel(it) },
             sleepMs = { ms -> sleeps.add(ms); delay(ms) },
             nowMs = { clockMs },
         )
+    }
+
+    // Takeover while away: the restore must read the list BEFORE it resumes.
+    // Resuming first drew an ownership error whose branch skipped the refresh,
+    // so the pane kept the taken session (RecoveryRestoreListsFirstTests, Swift).
+    @Test
+    fun `restore after reconnect lists before it resumes`() = runTest {
+        val env = RecoveryTestEnv(this).apply { staleAttachment = true }
+        env.controller.launchRecovery(userInitiated = true)
+        advanceUntilIdle()
+
+        assertEquals(listOf("fetch", "resume"), env.callOrder)
+        assertEquals(false, env.controller.sessionAttachFailed.value)
+    }
+
+    @Test
+    fun `restore does not resume a session the list dropped`() = runTest {
+        val env = RecoveryTestEnv(this).apply {
+            staleAttachment = true
+            // The handshake found the on-screen session gone and cleared it.
+            fetchBehavior = { staleAttachment = false }
+        }
+        env.controller.launchRecovery(userInitiated = true)
+        advanceUntilIdle()
+
+        assertEquals(listOf("fetch"), env.callOrder, "a taken session is never resumed")
+        assertEquals(false, env.controller.sessionAttachFailed.value, "a takeover is not an attach failure")
+        assertEquals(false, env.controller.recoveryFailed.value)
     }
 
     // 1 + 3: isAlive short-circuit — skips backoff, fetches, never flashes recovery UI.
@@ -222,6 +253,8 @@ class RecoveryControllerTest {
         val appErr = IllegalStateException("session gone")
         val env = RecoveryTestEnv(this).apply {
             alive = false
+            // A reconnect invalidates the attachment: the session is owed a resume.
+            staleAttachment = true
             reconnectBehavior = { /* success */ }
             resumeBehavior = { throw appErr }
             appLevel = { it === appErr }

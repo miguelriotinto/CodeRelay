@@ -18,6 +18,9 @@ open class SharedSessionCoordinator: ObservableObject, SessionCoordinating, Serv
             // persisted value), so the resulting save is a diff-checked no-op —
             // no suppression flag needed.
             guard activeSessionId != oldValue else { return }
+            // A new selection is attached by the path that made it, on the
+            // current socket; an owed re-attach belonged to the old one.
+            activeNeedsReattach = false
             ownershipStore.saveActiveSession(activeSessionId)
             // No pane, nothing to wait for: a terminate, a steal or a
             // disconnect must never leave the loading veil up over "No Session".
@@ -114,6 +117,14 @@ open class SharedSessionCoordinator: ObservableObject, SessionCoordinating, Serv
     /// refuses to reconnect while it is set (recovery replacing the socket
     /// mid-handshake is what left the pane empty on relaunch). Views may bind to
     /// it to show a "loading sessions" affordance.
+    /// The session on screen is not attached to the CURRENT socket: a
+    /// reconnect replaced the one it was attached to. Attachment is per socket
+    /// on the server, so the next handshake must re-attach it — but only after
+    /// its list proves this token still owns it (another device may have taken
+    /// it while this one was away). Set by whoever replaces the socket under a
+    /// live pane (the handshake's own reconnect, recovery); cleared by the
+    /// re-attach and by any change of `activeSessionId`.
+    var activeNeedsReattach = false
     @Published public internal(set) var isPerformingHandshake = false {
         didSet { if !isPerformingHandshake { resumePassWaitersIfIdle() } }
     }
@@ -1379,6 +1390,40 @@ open class SharedSessionCoordinator: ObservableObject, SessionCoordinating, Serv
         let waiters = passWaiters
         passWaiters.removeAll()
         for waiter in waiters { waiter.resume() }
+    }
+
+    /// Re-attaches the session on screen to the CURRENT socket, replaying what
+    /// it missed. Attachment is per socket on the server: a replacement socket
+    /// starts with nothing attached, and terminal input on an unattached
+    /// connection is dropped without a reply (fire-and-forget), so any path that
+    /// swaps the socket under a live pane must end here or typing goes nowhere.
+    /// A no-op with nothing on screen. Publishes nothing when a switch or
+    /// `detachActive()` moved the selection while the resume was in flight.
+    func reattachActiveSession(using controller: SessionController) async throws {
+        guard let activeId = activeSessionId else { return }
+        let epoch = attachEpoch
+        terminalViewModels[activeId]?.resetForReplay()
+        let grid = gridForRequest
+        try await controller.resumeSession(id: activeId, cols: grid.cols, rows: grid.rows)
+        guard !isTornDown, !attachSuperseded(since: epoch), activeSessionId == activeId else { return }
+        activeNeedsReattach = false
+        wireTerminalOutput(to: activeId)
+    }
+
+    /// The server refused to re-attach the session on screen for an
+    /// application-level reason although its list still carried it. The socket
+    /// is fine: clear the pane and surface a recoverable error rather than
+    /// tearing the workspace down.
+    func abandonActiveSession(after error: Error) {
+        if case SessionController.SessionError.authenticationFailed = error {
+            recoveryController.markAuthRejected()
+        }
+        if let activeId = activeSessionId {
+            evictTerminal(for: activeId)
+            activeSessionId = nil
+        }
+        sessionAttachError = friendlyAttachErrorMessage(error)
+        sessionAttachFailed = true
     }
 
     /// True when `detachActive()` ran since `epoch` was captured. The caller

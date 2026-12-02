@@ -151,6 +151,50 @@ final class LaunchHandshakeLiveTests: XCTestCase {
         )
     }
 
+    /// A handshake that replaces the socket must re-attach the session on
+    /// screen. Attachment belongs to a SOCKET on the server, so a fresh socket
+    /// starts with nothing attached — and the server drops terminal input on an
+    /// unattached connection without a reply (fire-and-forget), so the user
+    /// types into a pane that looks live and nothing appears. The test above
+    /// only checks the pane's list, which stays correct throughout; this one
+    /// asks the server.
+    func testHandshakeThatReplacesTheSocketReattachesTheActiveSession() async throws {
+        let coordinator = try await makeLaunchedCoordinator()
+        defer { coordinator.tearDown() }
+        let seeded = await coordinator.performHandshake(reason: .launch)
+        XCTAssertTrue(seeded)
+
+        await coordinator.createNewSession()
+        let activeId = try XCTUnwrap(coordinator.activeSessionId, "sanity: createNewSession attaches")
+        let attachedBefore = try await serverState(of: activeId)
+        XCTAssertEqual(attachedBefore, .activeAttached, "sanity: attached before the socket dies")
+
+        // The socket dies under a live pane (what the handshake's own retry
+        // branch does after a timed-out attempt), then a wake handshake runs.
+        coordinator.connection.disconnect()
+        let ok = await coordinator.performHandshake(reason: .wake)
+        XCTAssertTrue(ok)
+
+        XCTAssertEqual(coordinator.activeSessionId, activeId, "the pane still shows the session")
+        let stateAfter = try await serverState(of: activeId)
+        XCTAssertEqual(
+            stateAfter, .activeAttached,
+            "the session on screen must be attached to the new socket, or typed input is silently dropped"
+        )
+        await coordinator.terminateSession(id: activeId)
+    }
+
+    /// The server's view of one session, over a separate socket with the same
+    /// token (ownership is per token, so this sees exactly what the pane owns).
+    private func serverState(of id: UUID) async throws -> SessionState? {
+        let probe = RelayConnection()
+        try await probe.connect(config: config, token: token)
+        defer { probe.disconnect() }
+        let controller = SessionController(connection: probe)
+        try await controller.authenticate(token: token)
+        return try await controller.listSessions().first { $0.id == id }?.state
+    }
+
     /// Single-flight: three simultaneous callers (launch `.task`, foreground
     /// trigger, network-restored) must share ONE pass. Overlapping
     /// `session_list` RPCs can cross-deliver — replies are matched by response

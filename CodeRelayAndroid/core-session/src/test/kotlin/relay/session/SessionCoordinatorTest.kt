@@ -715,7 +715,9 @@ class SessionCoordinatorTest {
 
         // Now stage recovery: the socket is dead, reconnect+reauth succeed, but the
         // resume RPC during restoreSession returns an Error → app-level failure.
+        // A real reconnect bumps the generation, invalidating the attachment.
         conn.alive = false
+        surface.generation += 1
         surface.responder = { msg ->
             when (msg) {
                 is ClientMessage.AuthRequest -> ServerMessage.AuthSuccess(1)

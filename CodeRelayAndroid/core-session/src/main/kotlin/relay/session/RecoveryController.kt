@@ -450,9 +450,20 @@ class RecoveryController(
         try {
             reauth()
             if (generation != recoveryGeneration) return
-            _phase.value = RecoveryPhase.RESUMING
-            resumeActive()
+            // List FIRST, then resume. A device back from background or sleep is
+            // exactly the one whose session another device may have taken: the
+            // resume used to go first, the server refused it (the token no
+            // longer owns the session), and the failure branch returned before
+            // the trailing refresh — the stale pane stayed up with the taken
+            // session still in it. The handshake drops a session the list no
+            // longer carries, so what is left to resume is still ours.
+            fetchSessions()
             if (generation != recoveryGeneration) return
+            if (needsRestore()) {
+                _phase.value = RecoveryPhase.RESUMING
+                resumeActive()
+                if (generation != recoveryGeneration) return
+            }
         } catch (_: CancellationException) {
             return // restore cancelled (RecoveryController.swift:250-252)
         } catch (error: Throwable) {
@@ -477,8 +488,6 @@ class RecoveryController(
         }
 
         recordAutoRecoveryOutcome(success = true, userInitiated = userInitiated)
-        if (generation != recoveryGeneration) return
-        fetchSessions()
     }
 
     /**
