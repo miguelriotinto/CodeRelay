@@ -89,6 +89,15 @@ class AppSettings(
     val terminalScrollbackLines: StateFlow<Int> = prefs.intFlow(TERMINAL_SCROLLBACK_LINES, 5_000)
     fun setTerminalScrollbackLines(value: Int) = prefs.put(TERMINAL_SCROLLBACK_LINES, value)
 
+    /**
+     * Requested server-side ring-buffer scrollback size in bytes, sent on
+     * `session_create`. The server clamps into its configured range
+     * (100,000–2,000,000); this client never clamps. Distinct from
+     * [terminalScrollbackLines], which is the local client-side display buffer.
+     */
+    val terminalBufferSize: StateFlow<Int> = prefs.intFlow(TERMINAL_BUFFER_SIZE, 500_000)
+    fun setTerminalBufferSize(value: Int) = prefs.put(TERMINAL_BUFFER_SIZE, value)
+
     companion object {
         // Key names match the Android store's exactly, so a settings file moved
         // between platforms is intelligible and a future import path is trivial.
@@ -98,6 +107,7 @@ class AppSettings(
         const val SESSION_NAMING_THEME = "sessionNamingTheme"
         const val TERMINAL_FONT_SIZE = "terminalFontSize"
         const val TERMINAL_SCROLLBACK_LINES = "terminalScrollbackLines"
+        const val TERMINAL_BUFFER_SIZE = "terminalBufferSize"
 
         // Desktop-only keys; no Android counterpart.
         const val WINDOW_WIDTH = "windowWidth"
