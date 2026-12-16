@@ -30,6 +30,12 @@ final class AppSettings: ObservableObject {
     /// replays anything that fell off this edge on next attach.
     @AppStorage("terminalScrollbackLines") var terminalScrollbackLines: Int = 5_000
 
+    /// Per-session server-side scrollback RingBuffer size requested at session
+    /// creation, in bytes (100,000...2,000,000, 100,000-byte steps). Unrelated
+    /// to `terminalScrollbackLines` — that's local display history, this is
+    /// server-side reconnect replay.
+    @AppStorage("terminalBufferSize") var terminalBufferSize: Int = 500_000
+
     // MARK: - Prompt-optimizer removal
 
     /// Every key the removed prompt optimizer wrote on iOS: its screen-sharing

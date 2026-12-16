@@ -127,6 +127,7 @@ if buildsAppleClients {
         "ReplayRepaintTests.swift",
         "UnattachedRequestReplyTests.swift",
         "WebSocketIntegrationTests.swift",
+        "SessionControllerScrollbackBytesTests.swift",
     ]
 }
 

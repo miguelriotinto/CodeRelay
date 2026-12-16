@@ -44,6 +44,25 @@ struct SettingsView: View {
                         Text("10,000 lines").tag(10_000)
                         Text("25,000 lines").tag(25_000)
                     }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("Reconnect Buffer")
+                            Spacer()
+                            Text(Self.scrollbackBytesLabel(settings.terminalBufferSize))
+                                .foregroundStyle(.secondary)
+                        }
+                        Slider(
+                            value: Binding(
+                                get: { Double(AppSettings.shared.terminalBufferSize) },
+                                set: { AppSettings.shared.terminalBufferSize = Int($0) }
+                            ),
+                            in: 100_000...2_000_000,
+                            step: 100_000
+                        )
+                        Text("Only affects sessions created after this change.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Section("About") {
@@ -59,6 +78,14 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    /// Human-readable label for the scrollback buffer slider's current value.
+    private static func scrollbackBytesLabel(_ bytes: Int) -> String {
+        if bytes < 1_000_000 {
+            return "\(bytes / 1_000) KB"
+        }
+        return "\(String(format: "%.1f", Double(bytes) / 1_000_000)) MB"
     }
 
     private var appVersion: String {
