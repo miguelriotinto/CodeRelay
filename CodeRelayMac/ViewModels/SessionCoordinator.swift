@@ -27,6 +27,8 @@ final class SessionCoordinator: SharedSessionCoordinator {
         AppSettings.shared.sessionNamingTheme
     }
 
+    override func preferredScrollbackBytes() -> Int? { AppSettings.shared.terminalBufferSize }
+
     // MARK: - Init
 
     private var stateObserver: AnyCancellable?

@@ -45,6 +45,13 @@ final class AppSettings: ObservableObject {
     /// replays anything that fell off this edge on next attach.
     @AppStorage("com.clauderelay.mac.terminalScrollbackLines") var terminalScrollbackLines: Int = 5_000
 
+    /// Requested server-side `RingBuffer` size (bytes) for sessions this app
+    /// creates, sent as `session_create`'s `scrollbackBytes`. The server
+    /// clamps it into `RelayConfig.scrollbackOverrideRange`
+    /// (100,000–2,000,000) rather than rejecting it; only affects sessions
+    /// created after the setting changes.
+    @AppStorage("com.clauderelay.mac.terminalBufferSize") var terminalBufferSize: Int = 500_000
+
     // MARK: - Prompt-optimizer removal
 
     /// Every key the removed prompt optimizer wrote on macOS: its
