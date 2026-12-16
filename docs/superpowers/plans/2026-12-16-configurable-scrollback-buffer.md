@@ -134,7 +134,20 @@ Same treatment, on the `ServerMessage` side: case declaration, `encodePayload`, 
 
 - [ ] **Step 6: Add `scrollbackBytes` to `SessionInfo`**
 
-Add `public let scrollbackBytes: Int?` (default `nil` in the memberwise init), and thread it through every copy helper (`transitioning(to:)`, `with(name:)`, `with(tokenId:)`, `enriched(...)`, and any other reconstructing helper later in the file) exactly as `workingDir` was threaded through — read the whole file first since the earlier `Read` only showed the first ~80 lines.
+Add `public let scrollbackBytes: Int?` as a stored property. `SessionInfo` has a
+**hand-written custom memberwise `init` (not auto-synthesized)** — add
+`scrollbackBytes: Int? = nil` as a new trailing parameter to that existing
+`init(id:name:state:tokenId:createdAt:cols:rows:activity:agent:agentState:title:workingDir:)`
+and assign `self.scrollbackBytes = scrollbackBytes` in its body (this is required
+for Task 2 to be able to construct a `SessionInfo` with a non-nil value — there
+is no other way to set the property). Then thread it through every copy helper
+(`transitioning(to:)`, `with(name:)`, `with(tokenId:)`, `enriched(...)`, and any
+other reconstructing helper later in the file) exactly as `workingDir` was
+threaded through — read the whole file first since the earlier `Read` only
+showed the first ~80 lines. `Codable` conformance needs no separate change:
+`SessionInfo`'s `Codable` is auto-synthesized, and Swift's synthesis already
+treats an `Optional` stored property as present-or-absent on decode (confirmed
+by `workingDir`'s existing `testWorkingDirDefaultsNilAndAbsentKeyDecodesNil`).
 
 - [ ] **Step 7: Run tests to verify they pass**
 
@@ -266,7 +279,17 @@ git commit -m "feat(server): clamp and apply per-session scrollback buffer overr
 
 - [ ] **Step 1: Write the failing test for `SessionController.createSession` sending the new field**
 
-Find the existing test (or integration fixture) that already asserts `createSession`'s `cols`/`rows` reach the wire (likely in `AttachGridTests.swift` or a `SessionControllerTests.swift`) and add a sibling assertion that `scrollbackBytes` passed to `createSession` round-trips into the `sessionCreated` response's `scrollbackBytes`.
+This task depends on both Task 1 (protocol) and Task 2 (server threading) —
+both must already be merged, since this test exercises the real round trip
+through a live server. Find the existing test (or integration fixture) that
+already asserts `createSession`'s `cols`/`rows` reach the wire (likely in
+`AttachGridTests.swift` or a `SessionControllerTests.swift`) and add a sibling
+assertion that `scrollbackBytes` passed to `createSession` round-trips into the
+`sessionCreated` response's `scrollbackBytes`. If no such test file exists yet,
+create `Tests/CodeRelayClientTests/SessionControllerScrollbackBytesTests.swift`
+using the same fixture style as `AttachGridTests.swift` (real server + real
+client over a socket, `MockPTYSession`) rather than guessing at a nonexistent
+file.
 
 - [ ] **Step 2: Run it, confirm it fails**
 
