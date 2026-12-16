@@ -93,7 +93,8 @@ public actor SessionManager {
         tokenId: String,
         cols: UInt16 = 80,
         rows: UInt16 = 24,
-        name: String? = nil
+        name: String? = nil,
+        scrollbackBytes: Int? = nil
     ) async throws -> SessionInfo {
         let limit = config.maxSessionsPerToken
         if limit > 0 {
@@ -107,8 +108,16 @@ public actor SessionManager {
         let id = UUID()
         let now = Date()
 
+        // A client-requested override is clamped into range, never rejected
+        // (the crash-risk case is <= 0: RingBuffer.init has
+        // precondition(capacity > 0)). Omitted entirely, it falls through to
+        // the config default UNCLAMPED — see RelayConfig.scrollbackOverrideRange.
+        let resolvedScrollback = scrollbackBytes.map {
+            min(max($0, RelayConfig.scrollbackOverrideRange.lowerBound), RelayConfig.scrollbackOverrideRange.upperBound)
+        } ?? config.scrollbackSize
+
         // Create PTY session and activate its read source
-        let pty = try ptyFactory(id, cols, rows, config.scrollbackSize)
+        let pty = try ptyFactory(id, cols, rows, resolvedScrollback)
         await pty.startReading()
 
         // Transition starting -> activeAttached
@@ -119,7 +128,8 @@ public actor SessionManager {
             tokenId: tokenId,
             createdAt: now,
             cols: cols,
-            rows: rows
+            rows: rows,
+            scrollbackBytes: resolvedScrollback
         )
 
         var managed = ManagedSession(info: activeInfo, ptySession: pty)
