@@ -40,13 +40,14 @@ fun interface BedrockSecretDeleter {
  * those in `PushSync`). Key *names* match iOS verbatim. Each is surfaced here as a
  * [StateFlow] plus a `set…` mutator.
  *
- * ## The 6 DataStore keys (defaults match AppSettings.swift)
+ * ## The 7 DataStore keys (defaults match AppSettings.swift)
  *  1. `hapticFeedbackEnabled`      = true
  *  2. `autoConnectEnabled`         = false
  *  3. `lastConnectedServerId`      = ""
  *  4. `sessionNamingTheme`         = gameOfThrones
  *  5. `terminalFontSize`           = 12.0
  *  6. `terminalScrollbackLines`    = 5000
+ *  7. `terminalBufferSize`         = 500000 (server-side scrollback bytes, sent on session_create)
  *
  * The speech stack's six keys (`smartCleanupEnabled`, `promptEnhancementEnabled`,
  * `bedrockRegion`, `continuousListeningEnabled`, `wakeWord`, and the legacy
@@ -159,6 +160,15 @@ class AppSettings(
     val terminalScrollbackLines: StateFlow<Int> = intFlow(TERMINAL_SCROLLBACK_LINES, 5_000)
     fun setTerminalScrollbackLines(value: Int) = put(TERMINAL_SCROLLBACK_LINES, value)
 
+    /**
+     * Requested server-side ring-buffer scrollback size in bytes, sent on
+     * `session_create`. The server clamps into its configured range
+     * (100,000–2,000,000); this client never clamps. Distinct from
+     * [terminalScrollbackLines], which is the local client-side display buffer.
+     */
+    val terminalBufferSize: StateFlow<Int> = intFlow(TERMINAL_BUFFER_SIZE, 500_000)
+    fun setTerminalBufferSize(value: Int) = put(TERMINAL_BUFFER_SIZE, value)
+
     // MARK: - DataStore plumbing
 
     private fun boolFlow(key: Preferences.Key<Boolean>, default: Boolean): StateFlow<Boolean> =
@@ -178,7 +188,7 @@ class AppSettings(
     }
 
     companion object {
-        // The 6 DataStore keys (names match the iOS @AppStorage keys verbatim so
+        // The 7 DataStore keys (names match the iOS @AppStorage keys verbatim so
         // a cross-platform import round-trips).
         private val HAPTIC_FEEDBACK = booleanPreferencesKey("hapticFeedbackEnabled")
         private val AUTO_CONNECT = booleanPreferencesKey("autoConnectEnabled")
@@ -186,6 +196,7 @@ class AppSettings(
         private val SESSION_NAMING_THEME = stringPreferencesKey("sessionNamingTheme")
         private val TERMINAL_FONT_SIZE = doublePreferencesKey("terminalFontSize")
         private val TERMINAL_SCROLLBACK_LINES = intPreferencesKey("terminalScrollbackLines")
+        private val TERMINAL_BUFFER_SIZE = intPreferencesKey("terminalBufferSize")
 
         /**
          * Builds the production [AppSettings] from a [Context] + a long-lived

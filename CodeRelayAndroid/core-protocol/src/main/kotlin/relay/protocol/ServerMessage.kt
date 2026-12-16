@@ -30,7 +30,13 @@ sealed interface ServerMessage {
         override val typeString get() = "auth_failure"
     }
 
-    data class SessionCreated(val sessionId: UUID, val cols: UShort, val rows: UShort) : ServerMessage {
+    data class SessionCreated(
+        val sessionId: UUID,
+        val cols: UShort,
+        val rows: UShort,
+        /** The ring-buffer scrollback size the server actually applied, in bytes. Null from older relays. */
+        val scrollbackBytes: Int? = null,
+    ) : ServerMessage {
         override val typeString get() = "session_created"
     }
 

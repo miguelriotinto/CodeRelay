@@ -55,4 +55,7 @@ data class SessionInfo(
     /// The session's working directory (git root when available), used to group
     /// sessions into workspace rollups. Null when unknown / older server.
     val workingDir: String? = null,
+    /// The ring-buffer scrollback size applied to this session, in bytes. Null
+    /// when unknown / older server.
+    val scrollbackBytes: Int? = null,
 )

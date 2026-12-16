@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,6 +72,7 @@ fun SettingsScreen(
     val theme by settings.sessionNamingTheme.collectAsStateWithLifecycle()
     val fontSize by settings.terminalFontSize.collectAsStateWithLifecycle()
     val scrollback by settings.terminalScrollbackLines.collectAsStateWithLifecycle()
+    val bufferSize by settings.terminalBufferSize.collectAsStateWithLifecycle()
 
     // No validation gate any more: the Bedrock "Bearer Key is Required" alert went
     // with the speech stack. Done simply dismisses.
@@ -109,6 +111,7 @@ fun SettingsScreen(
                 ThemePickerRow(theme, settings::setSessionNamingTheme)
                 FontSizeStepperRow(fontSize, settings::setTerminalFontSize)
                 ScrollbackPickerRow(scrollback, settings::setTerminalScrollbackLines)
+                BufferSizeSliderRow(bufferSize, settings::setTerminalBufferSize)
             }
 
             // 2) About
@@ -266,6 +269,52 @@ private fun ScrollbackPickerRow(scrollback: Int, onSelect: (Int) -> Unit) {
 
 private fun scrollbackLabel(lines: Int): String = "%,d lines".format(lines)
 
+/**
+ * The server-side ring-buffer scrollback size, requested per-session on
+ * `session_create` (distinct from [ScrollbackPickerRow]'s client-side display
+ * buffer, [AppSettings.terminalScrollbackLines]). The server clamps into its
+ * configured range; this slider only ever offers values already inside it, so
+ * every position is valid as sent.
+ */
+@Composable
+private fun BufferSizeSliderRow(bufferSize: Int, onChange: (Int) -> Unit) {
+    var sliderValue by remember(bufferSize) { mutableStateOf(bufferSize.toFloat()) }
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Server Scrollback Buffer", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                bufferSizeLabel(sliderValue.toInt()),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Slider(
+            value = sliderValue,
+            onValueChange = { sliderValue = it },
+            onValueChangeFinished = { onChange(sliderValue.toInt()) },
+            valueRange = BUFFER_SIZE_MIN..BUFFER_SIZE_MAX,
+            steps = 18,
+        )
+        Text(
+            "Only affects sessions created after this change.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private fun bufferSizeLabel(bytes: Int): String = if (bytes >= 1_000_000) {
+    "%.1f MB".format(bytes / 1_000_000.0)
+} else {
+    "%,d KB".format(bytes / 1_000)
+}
+
 private const val FONT_MIN = 8.0
 private const val FONT_MAX = 16.0
 private val SCROLLBACK_OPTIONS = listOf(1_000, 5_000, 10_000, 25_000)
+private const val BUFFER_SIZE_MIN = 100_000f
+private const val BUFFER_SIZE_MAX = 2_000_000f

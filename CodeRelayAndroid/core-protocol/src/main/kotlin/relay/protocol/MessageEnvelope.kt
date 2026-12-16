@@ -43,6 +43,7 @@ object MessageEnvelope {
                     message.name?.let { put("name", JsonPrimitive(it)) }
                     message.cols?.let { put("cols", JsonPrimitive(it.toInt())) }
                     message.rows?.let { put("rows", JsonPrimitive(it.toInt())) }
+                    message.scrollbackBytes?.let { put("scrollbackBytes", JsonPrimitive(it)) }
                 }
                 is ClientMessage.SessionAttach -> {
                     put("sessionId", JsonPrimitive(message.sessionId.toWireString()))
@@ -121,6 +122,7 @@ object MessageEnvelope {
             "auth_failure" -> ServerMessage.AuthFailure(payload.string("reason"))
             "session_created" -> ServerMessage.SessionCreated(
                 payload.uuid("sessionId"), payload.uShort("cols"), payload.uShort("rows"),
+                payload.intOrNull("scrollbackBytes"),
             )
             "session_attached" -> ServerMessage.SessionAttached(
                 payload.uuid("sessionId"), payload.string("state"),

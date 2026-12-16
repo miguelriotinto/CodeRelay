@@ -91,6 +91,7 @@ class ConnectionSession private constructor(
                 ownershipStore = ownership,
                 config = config,
                 theme = theme ?: settings.sessionNamingTheme.value,
+                preferredScrollbackBytes = settings.terminalBufferSize.value,
                 nowMs = nowMs,
                 deviceId = deviceId,
             )

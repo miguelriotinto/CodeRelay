@@ -30,6 +30,12 @@ sealed interface ClientMessage {
         val name: String? = null,
         val cols: UShort? = null,
         val rows: UShort? = null,
+        /**
+         * Requested server-side ring-buffer scrollback size in bytes. The server
+         * clamps this into its configured range rather than rejecting it; the
+         * client never clamps. Omitted from the wire when null.
+         */
+        val scrollbackBytes: Int? = null,
     ) : ClientMessage {
         override val typeString get() = "session_create"
     }
