@@ -23,9 +23,15 @@ actor MockPTYSession: PTYSessionProtocol {
     /// grid consumed by `session_create` becomes the spawn size, not a resize).
     let spawnGrid: (cols: UInt16, rows: UInt16)
 
+    /// The scrollback size the factory was asked to spawn at
+    /// (SessionScrollbackOverrideTests: the resolved, clamped-or-defaulted
+    /// value `SessionManager.createSession` passes to `ptyFactory`).
+    let spawnScrollbackSize: Int
+
     init(sessionId: UUID, cols: UInt16, rows: UInt16, scrollbackSize: Int) {
         self.sessionId = sessionId
         self.spawnGrid = (cols, rows)
+        self.spawnScrollbackSize = scrollbackSize
     }
 
     func startReading() {}

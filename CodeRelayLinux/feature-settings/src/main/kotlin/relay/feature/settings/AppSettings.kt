@@ -89,6 +89,40 @@ class AppSettings(
     val terminalScrollbackLines: StateFlow<Int> = prefs.intFlow(TERMINAL_SCROLLBACK_LINES, 5_000)
     fun setTerminalScrollbackLines(value: Int) = prefs.put(TERMINAL_SCROLLBACK_LINES, value)
 
+    /**
+     * Requested server-side ring-buffer scrollback size in bytes, sent on
+     * `session_create`. The server clamps into its configured range
+     * (100,000–2,000,000); this client never clamps. Distinct from
+     * [terminalScrollbackLines], which is the local client-side display buffer.
+     */
+    val terminalBufferSize: StateFlow<Int> = prefs.intFlow(TERMINAL_BUFFER_SIZE, 500_000)
+    fun setTerminalBufferSize(value: Int) = prefs.put(TERMINAL_BUFFER_SIZE, value)
+
+    /**
+     * Whether the user has ever moved the buffer-size slider, mirroring
+     * [terminalFontSizeIsSet]'s "key written at all" idiom (`PreferenceStore` loads
+     * synchronously at construction, so unlike Android's DataStore there is no
+     * cold-start window where this reads stale). Until true,
+     * [terminalBufferSizeOrNull] returns null so a relay configured with a
+     * bigger-than-500,000 `scrollbackSize` keeps its own default instead of every
+     * session silently shrinking to 500 KB the moment this app updates.
+     */
+    val terminalBufferSizeIsSet: StateFlow<Boolean> = prefs.mapped(TERMINAL_BUFFER_SIZE) { it != null }
+
+    /** The override to send on `session_create`, or null until the user has touched the slider. */
+    fun terminalBufferSizeOrNull(): Int? = if (terminalBufferSizeIsSet.value) terminalBufferSize.value else null
+
+    /**
+     * No-op on Linux: [terminalBufferSizeIsSet] already tracks "has the user
+     * touched the slider" via `PreferenceStore.contains`-style key presence,
+     * flipped the moment [setTerminalBufferSize] itself writes the key. Kept
+     * only so the shared `SettingsScreen.kt` — which, on Android, DOES need an
+     * explicit sibling flag because DataStore's typed getters return a default
+     * and so can't distinguish "unset" from "written, coincidentally equal to
+     * the default" — compiles unchanged against this class too.
+     */
+    fun setHasCustomTerminalBufferSize(value: Boolean) { /* no-op; see doc above */ }
+
     companion object {
         // Key names match the Android store's exactly, so a settings file moved
         // between platforms is intelligible and a future import path is trivial.
@@ -98,6 +132,7 @@ class AppSettings(
         const val SESSION_NAMING_THEME = "sessionNamingTheme"
         const val TERMINAL_FONT_SIZE = "terminalFontSize"
         const val TERMINAL_SCROLLBACK_LINES = "terminalScrollbackLines"
+        const val TERMINAL_BUFFER_SIZE = "terminalBufferSize"
 
         // Desktop-only keys; no Android counterpart.
         const val WINDOW_WIDTH = "windowWidth"

@@ -16,6 +16,12 @@ public struct RelayConfig: Codable, Sendable {
     /// privileged ports as valid.
     public static let portRange = 1024...65535
 
+    /// Range a client may request via `session_create`'s `scrollbackBytes`.
+    /// Fixed, not derived from `scrollbackSize` — see the design doc's
+    /// "Accepted trade-off" note. Decimal, not binary: 100,000-byte steps
+    /// divide evenly into this range.
+    public static let scrollbackOverrideRange = 100_000...2_000_000
+
     /// WebSocket listening port.
     public var wsPort: UInt16
 

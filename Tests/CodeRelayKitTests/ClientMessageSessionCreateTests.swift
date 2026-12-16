@@ -9,7 +9,7 @@ final class ClientMessageSessionCreateTests: ProtocolTestCase {
         let envelope = MessageEnvelope.client(original)
         let data = try encoder.encode(envelope)
         let decoded = try decoder.decode(MessageEnvelope.self, from: data)
-        guard case .client(.sessionCreate(let name, let cols, let rows)) = decoded else {
+        guard case .client(.sessionCreate(let name, let cols, let rows, _)) = decoded else {
             XCTFail("Expected sessionCreate"); return
         }
         XCTAssertEqual(name, "dev")
@@ -22,7 +22,7 @@ final class ClientMessageSessionCreateTests: ProtocolTestCase {
         let envelope = MessageEnvelope.client(original)
         let data = try encoder.encode(envelope)
         let decoded = try decoder.decode(MessageEnvelope.self, from: data)
-        guard case .client(.sessionCreate(let name, let cols, let rows)) = decoded else {
+        guard case .client(.sessionCreate(let name, let cols, let rows, _)) = decoded else {
             XCTFail("Expected sessionCreate"); return
         }
         XCTAssertEqual(name, "dev")
@@ -33,7 +33,7 @@ final class ClientMessageSessionCreateTests: ProtocolTestCase {
     func testLegacySessionCreateJSONWithoutSizeDecodes() throws {
         let json = #"{"type":"session_create","payload":{"name":"legacy"}}"#
         let envelope = try decoder.decode(MessageEnvelope.self, from: Data(json.utf8))
-        guard case .client(.sessionCreate(let name, let cols, let rows)) = envelope else {
+        guard case .client(.sessionCreate(let name, let cols, let rows, _)) = envelope else {
             XCTFail("Expected sessionCreate"); return
         }
         XCTAssertEqual(name, "legacy")

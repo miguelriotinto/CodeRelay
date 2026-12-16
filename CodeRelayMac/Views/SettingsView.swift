@@ -125,7 +125,7 @@ private struct GeneralSettingsTab: View {
                             .labelsHidden()
                             .fixedSize()
                     }
-                    SettingsGroupRow(showDivider: false) {
+                    SettingsGroupRow {
                         Text("Terminal scrollback")
                         Spacer()
                         Picker("", selection: $settings.terminalScrollbackLines) {
@@ -136,6 +136,30 @@ private struct GeneralSettingsTab: View {
                         }
                         .labelsHidden()
                         .fixedSize()
+                    }
+                    SettingsGroupRow(showDivider: false) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text("Reconnect Buffer")
+                                Spacer()
+                                Text(Self.scrollbackBytesLabel(settings.terminalBufferSize))
+                                    .foregroundStyle(.secondary)
+                            }
+                            Slider(
+                                value: Binding(
+                                    get: { Double(settings.terminalBufferSize) },
+                                    set: { settings.terminalBufferSize = Int($0) }
+                                ),
+                                in: 100_000...2_000_000,
+                                step: 100_000,
+                                onEditingChanged: { editing in
+                                    if editing { settings.hasCustomTerminalBufferSize = true }
+                                }
+                            )
+                            Text("Only affects sessions created after this change.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
 
@@ -193,6 +217,14 @@ private struct GeneralSettingsTab: View {
             .padding(.bottom, 20)
         }
         .background(.black)
+    }
+
+    /// Human-readable label for the scrollback buffer slider's current value.
+    private static func scrollbackBytesLabel(_ bytes: Int) -> String {
+        if bytes < 1_000_000 {
+            return "\(bytes / 1_000) KB"
+        }
+        return "\(String(format: "%.1f", Double(bytes) / 1_000_000)) MB"
     }
 }
 

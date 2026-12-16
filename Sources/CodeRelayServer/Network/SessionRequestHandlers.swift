@@ -84,7 +84,9 @@ extension RelayMessageHandler {
 
     // MARK: - Session Create
 
-    func handleSessionCreate(name: String?, cols: UInt16?, rows: UInt16?, context: ChannelHandlerContext) {
+    func handleSessionCreate(
+        name: String?, cols: UInt16?, rows: UInt16?, scrollbackBytes: Int?, context: ChannelHandlerContext
+    ) {
         guard let tokenId = authenticatedTokenId else { return }
         let mgr = self.sessionManager
         let myStealId = self.stealObserverId
@@ -97,7 +99,8 @@ extension RelayMessageHandler {
             work: { [weak self] ctx -> (SessionInfo, any PTYSessionProtocol) in
                 await self?.autoDetachIfNeeded(ctx: ctx)
                 let info = try await mgr.createSession(
-                    tokenId: tokenId, cols: grid?.cols ?? 80, rows: grid?.rows ?? 24, name: name)
+                    tokenId: tokenId, cols: grid?.cols ?? 80, rows: grid?.rows ?? 24, name: name,
+                    scrollbackBytes: scrollbackBytes)
                 // Attach immediately. Exclude our own steal observer so the
                 // creating connection isn't told it "stole" the session it just
                 // created (attachSession always fires steal notifications).
@@ -115,7 +118,10 @@ extension RelayMessageHandler {
                 // consume it like attach/resume do — otherwise it lingers and
                 // lands stale on a later attach.
                 handler.applyLatePendingGrid(to: pty)
-                handler.sendServerMessage(.sessionCreated(sessionId: info.id, cols: info.cols, rows: info.rows), context: ctx)
+                handler.sendServerMessage(
+                    .sessionCreated(sessionId: info.id, cols: info.cols, rows: info.rows,
+                                     scrollbackBytes: info.scrollbackBytes),
+                    context: ctx)
                 handler.wirePTYOutput(pty: pty, context: ctx)
             },
             onFailure: { handler, ctx, error in

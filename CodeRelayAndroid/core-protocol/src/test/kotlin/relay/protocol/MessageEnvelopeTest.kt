@@ -221,6 +221,48 @@ class MessageEnvelopeTest {
         assertTrue(!encoded.contains("rows"))
     }
 
+    @Test fun sessionCreateEncodesScrollbackBytes() {
+        val encoded = MessageEnvelope.encodeClient(
+            ClientMessage.SessionCreate("dev", scrollbackBytes = 1_500_000),
+        )
+        assertTrue(encoded.contains(""""scrollbackBytes":1500000"""))
+    }
+
+    @Test fun sessionCreatedDecodesScrollbackBytes() {
+        val id = "11111111-2222-3333-4444-555555555555"
+        val msg = MessageEnvelope.decodeServer(
+            """{"type":"session_created","payload":{"sessionId":"$id","cols":80,"rows":24,"scrollbackBytes":2000000}}""",
+        ) as ServerMessage.SessionCreated
+        assertEquals(2_000_000, msg.scrollbackBytes)
+    }
+
+    @Test fun sessionCreatedDecodesWithoutScrollbackBytes() {
+        val id = "11111111-2222-3333-4444-555555555555"
+        val msg = MessageEnvelope.decodeServer(
+            """{"type":"session_created","payload":{"sessionId":"$id","cols":80,"rows":24}}""",
+        ) as ServerMessage.SessionCreated
+        assertNull(msg.scrollbackBytes)
+    }
+
+    @Test fun `session_create omits scrollbackBytes when null`() {
+        val encoded = MessageEnvelope.encodeClient(ClientMessage.SessionCreate("dev", scrollbackBytes = null))
+        assertTrue(!encoded.contains("scrollbackBytes"))
+    }
+
+    @Test fun `session_list_result decodes absent scrollbackBytes as null`() {
+        val id = "11111111-2222-3333-4444-555555555555"
+        val text = """
+            {"type":"session_list_result","payload":{"sessions":[
+              {"id":"$id","name":"alpha","state":"created","tokenId":"tok1",
+               "createdAt":740000000.5,"cols":80,"rows":24}
+            ]}}
+        """.trimIndent()
+
+        val list = MessageEnvelope.decodeServer(text) as ServerMessage.SessionList
+        assertEquals(1, list.sessions.size)
+        assertNull(list.sessions[0].scrollbackBytes)
+    }
+
     @Test fun `encode session_attach uses lowercase-hyphenated uuid`() {
         val upper = UUID.fromString("AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE")
         val encoded = MessageEnvelope.encodeClient(ClientMessage.SessionAttach(upper))

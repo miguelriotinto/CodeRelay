@@ -268,14 +268,17 @@ public final class SessionController: ObservableObject {
 
     /// Creates a new terminal session on the server. Returns the session UUID.
     @discardableResult
-    public func createSession(name: String? = nil, cols: UInt16? = nil, rows: UInt16? = nil) async throws -> UUID {
+    public func createSession(
+        name: String? = nil, cols: UInt16? = nil, rows: UInt16? = nil,
+        scrollbackBytes: Int? = nil
+    ) async throws -> UUID {
         let response = try await sendAndWaitForResponse(
-            .sessionCreate(name: name, cols: cols, rows: rows),
+            .sessionCreate(name: name, cols: cols, rows: rows, scrollbackBytes: scrollbackBytes),
             expected: ["session_created"]
         )
 
         switch response {
-        case .sessionCreated(let id, _, _):
+        case .sessionCreated(let id, _, _, _):
             sessionId = id
             return id
         case .error(_, let message):

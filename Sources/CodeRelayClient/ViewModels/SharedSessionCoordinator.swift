@@ -234,6 +234,12 @@ open class SharedSessionCoordinator: ObservableObject, SessionCoordinating, Serv
 
     open func sessionNamingTheme() -> SessionNamingTheme { .gameOfThrones }
 
+    /// This device's preferred per-session scrollback buffer size (bytes),
+    /// read fresh on every session creation. Nil (the default) uses the
+    /// server's own default. Overridden per-platform the same way
+    /// `sessionNamingTheme()` is.
+    open func preferredScrollbackBytes() -> Int? { nil }
+
     open func didAuthenticate() {}
 
     public func startNetworkRecovery() {
@@ -740,7 +746,8 @@ open class SharedSessionCoordinator: ObservableObject, SessionCoordinating, Serv
                 let name = self.pickDefaultName()
                 let size = self.lastKnownTerminalSize
                 let sessionId = try await controller.createSession(
-                    name: name, cols: size?.cols, rows: size?.rows
+                    name: name, cols: size?.cols, rows: size?.rows,
+                    scrollbackBytes: self.preferredScrollbackBytes()
                 )
                 return (name, sessionId)
             }

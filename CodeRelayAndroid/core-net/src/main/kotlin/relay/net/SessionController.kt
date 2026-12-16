@@ -250,9 +250,14 @@ class SessionController(
     // MARK: - Session lifecycle
 
     /** Creates a new terminal session on the server. Returns the session UUID. */
-    suspend fun createSession(name: String? = null, cols: UShort? = null, rows: UShort? = null): UUID {
+    suspend fun createSession(
+        name: String? = null,
+        cols: UShort? = null,
+        rows: UShort? = null,
+        scrollbackBytes: Int? = null,
+    ): UUID {
         val response = sendAndWaitForResponse(
-            ClientMessage.SessionCreate(name, cols, rows),
+            ClientMessage.SessionCreate(name, cols, rows, scrollbackBytes),
             expected = setOf("session_created"),
         )
         return when (response) {

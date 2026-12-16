@@ -100,6 +100,7 @@ class ConnectionSession private constructor(
                 theme = settings.sessionNamingTheme.value,
                 nowMs = nowMs,
                 deviceId = environment.deviceId,
+                preferredScrollbackBytes = { settings.terminalBufferSizeOrNull() },
             )
 
             val workspaceViewModel = WorkspaceViewModel(

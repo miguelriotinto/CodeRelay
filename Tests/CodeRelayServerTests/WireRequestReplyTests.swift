@@ -74,7 +74,7 @@ final class WireRequestReplyTests: XCTestCase {
         XCTAssertTrue(received.isEmpty, "the deferred resize must draw no reply, got: \(received)")
 
         try await client.send(.sessionCreate(name: "deferred-grid"))   // no cols/rows on the request
-        guard case .sessionCreated(let id, let cols, let rows) = try await client.waitFor(["session_created"]) else {
+        guard case .sessionCreated(let id, let cols, let rows, _) = try await client.waitFor(["session_created"]) else {
             return XCTFail("waitFor returned a non-matching message")
         }
         XCTAssertEqual([cols, rows], [57, 21], "a gridless create must spawn at the deferred grid, not 80x24")
