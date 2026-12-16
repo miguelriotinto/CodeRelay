@@ -74,6 +74,15 @@ class ConnectionSession private constructor(
             ownershipNamespace: String = config.id.toString(),
             /** The naming theme read from disk; falls back to the flow (DEFAULT until DataStore's async read lands). */
             theme: SessionNamingTheme? = null,
+            /**
+             * The scrollback override awaited before any slot was built (see
+             * [relay.app.HubViewModel]'s `preferredScrollbackSeed`); used only as a
+             * fallback for the narrow cold-start window where the live settings
+             * flows have not emitted yet. `preferredScrollbackBytes` below still
+             * re-reads [AppSettings.terminalBufferSizeOrNull] fresh on every
+             * `createNewSession()` call, so this seed never shadows a live change.
+             */
+            preferredScrollbackSeed: Int? = null,
         ): ConnectionSession {
             val appContext = context.applicationContext
             // Serial confined scope — the @MainActor analog.
@@ -91,7 +100,7 @@ class ConnectionSession private constructor(
                 ownershipStore = ownership,
                 config = config,
                 theme = theme ?: settings.sessionNamingTheme.value,
-                preferredScrollbackBytes = settings.terminalBufferSize.value,
+                preferredScrollbackBytes = { settings.terminalBufferSizeOrNull() ?: preferredScrollbackSeed },
                 nowMs = nowMs,
                 deviceId = deviceId,
             )

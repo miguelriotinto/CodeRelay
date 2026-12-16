@@ -53,11 +53,14 @@ struct SettingsView: View {
                         }
                         Slider(
                             value: Binding(
-                                get: { Double(AppSettings.shared.terminalBufferSize) },
-                                set: { AppSettings.shared.terminalBufferSize = Int($0) }
+                                get: { Double(settings.terminalBufferSize) },
+                                set: { settings.terminalBufferSize = Int($0) }
                             ),
                             in: 100_000...2_000_000,
-                            step: 100_000
+                            step: 100_000,
+                            onEditingChanged: { editing in
+                                if editing { settings.hasCustomTerminalBufferSize = true }
+                            }
                         )
                         Text("Only affects sessions created after this change.")
                             .font(.caption)

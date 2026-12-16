@@ -169,11 +169,16 @@ class SessionCoordinator(
     private val theme: SessionNamingTheme = SessionNamingTheme.DEFAULT,
     /**
      * Requested server-side ring-buffer scrollback size in bytes for sessions
-     * this coordinator creates. Null uses the server's default. Per-platform
-     * (Android/Linux) configuration, mirroring [theme]'s constructor-parameter
-     * pattern — this class has no per-platform subclass to override.
+     * this coordinator creates, read fresh on every [createNewSession] call
+     * (not snapshotted at construction) — a provider, not a value, so a
+     * coordinator that outlives a Settings change picks up the new value on
+     * the very next session create, matching what the Swift `open func
+     * preferredScrollbackBytes()` override already does on iOS/macOS. Null
+     * uses the server's default. Per-platform (Android/Linux) configuration,
+     * mirroring [theme]'s constructor-parameter pattern — this class has no
+     * per-platform subclass to override.
      */
-    private val preferredScrollbackBytes: Int? = null,
+    private val preferredScrollbackBytes: () -> Int? = { null },
     /**
      * Clock for the recovery cooldown/debounce. Defaults to wall-clock here so
      * the module stays pure-JVM; `:app` MUST inject
@@ -188,7 +193,7 @@ class SessionCoordinator(
         ownershipStore: OwnershipStore,
         config: ConnectionConfig,
         theme: SessionNamingTheme = SessionNamingTheme.DEFAULT,
-        preferredScrollbackBytes: Int? = null,
+        preferredScrollbackBytes: () -> Int? = { null },
         nowMs: () -> Long = { System.currentTimeMillis() },
         /** Sent in `auth_request`; see [SessionController]. */
         deviceId: String? = null,
@@ -988,7 +993,7 @@ class SessionCoordinator(
             val sessionId = authCoordinator.withAuth {
                 if (previousId != null) runCatching { sessionController.detach() }
                 val size = lastKnownTerminalSize
-                sessionController.createSession(name, size?.first, size?.second, preferredScrollbackBytes)
+                sessionController.createSession(name, size?.first, size?.second, preferredScrollbackBytes())
             }
             if (attachSuperseded(epoch)) {
                 undoSupersededAttach(sessionId)

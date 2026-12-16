@@ -244,6 +244,25 @@ class MessageEnvelopeTest {
         assertNull(msg.scrollbackBytes)
     }
 
+    @Test fun `session_create omits scrollbackBytes when null`() {
+        val encoded = MessageEnvelope.encodeClient(ClientMessage.SessionCreate("dev", scrollbackBytes = null))
+        assertTrue(!encoded.contains("scrollbackBytes"))
+    }
+
+    @Test fun `session_list_result decodes absent scrollbackBytes as null`() {
+        val id = "11111111-2222-3333-4444-555555555555"
+        val text = """
+            {"type":"session_list_result","payload":{"sessions":[
+              {"id":"$id","name":"alpha","state":"created","tokenId":"tok1",
+               "createdAt":740000000.5,"cols":80,"rows":24}
+            ]}}
+        """.trimIndent()
+
+        val list = MessageEnvelope.decodeServer(text) as ServerMessage.SessionList
+        assertEquals(1, list.sessions.size)
+        assertNull(list.sessions[0].scrollbackBytes)
+    }
+
     @Test fun `encode session_attach uses lowercase-hyphenated uuid`() {
         val upper = UUID.fromString("AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE")
         val encoded = MessageEnvelope.encodeClient(ClientMessage.SessionAttach(upper))

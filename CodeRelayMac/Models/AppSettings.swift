@@ -52,6 +52,13 @@ final class AppSettings: ObservableObject {
     /// created after the setting changes.
     @AppStorage("com.clauderelay.mac.terminalBufferSize") var terminalBufferSize: Int = 500_000
 
+    /// Set true the first time the user moves the buffer-size slider. Until
+    /// then `preferredScrollbackBytes()` sends nil (no override), so a relay
+    /// configured with a bigger-than-500,000 `scrollbackSize` keeps its own
+    /// default instead of every session silently shrinking to 500 KB the
+    /// moment this app updates (spec's accepted trade-off).
+    @AppStorage("com.clauderelay.mac.hasCustomTerminalBufferSize") var hasCustomTerminalBufferSize = false
+
     // MARK: - Prompt-optimizer removal
 
     /// Every key the removed prompt optimizer wrote on macOS: its

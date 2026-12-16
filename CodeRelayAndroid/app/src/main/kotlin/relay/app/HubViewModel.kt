@@ -115,16 +115,28 @@ class HubViewModel<S : ServerSlot> internal constructor(private val deps: HubDep
                 // Read before any slot is built: at cold start the settings flow
                 // still holds DEFAULT, and every new session would be named from it.
                 var theme: relay.protocol.SessionNamingTheme? = null
+                // Same cold-start gap for the scrollback override: `settings.terminalBufferSizeOrNull()`
+                // reads live StateFlow `.value`s that start DEFAULT until the first DataStore
+                // emission lands. A slot built in that window falls back to this awaited value
+                // instead of silently treating a previously-customized buffer size as unset.
+                var preferredScrollbackSeed: Int? = null
                 val deps = HubDeps(
                     scope = scope,
                     bookmarks = bookmarks,
                     tokens = AndroidTokenSource(TokenStore(app)),
                     prefs = SharedPrefsHubPreferences(app),
                     slotFactory = { config, token ->
-                        AppServerSlot(ConnectionSession.create(app, config, token, settings, theme = theme))
+                        AppServerSlot(
+                            ConnectionSession.create(
+                                app, config, token, settings,
+                                theme = theme,
+                                preferredScrollbackSeed = preferredScrollbackSeed,
+                            )
+                        )
                     },
                     migration = { state ->
                         theme = settings.sessionNamingThemeNow()
+                        preferredScrollbackSeed = settings.terminalBufferSizeOrNullNow()
                         // Spec §9: only the last-connected bookmark stays enabled;
                         // the legacy name/agent maps move under it.
                         HubMigration.run(bookmarks, settings.lastConnectedServerIdNow(), state) { keep ->

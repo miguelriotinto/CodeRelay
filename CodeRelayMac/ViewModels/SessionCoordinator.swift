@@ -27,7 +27,9 @@ final class SessionCoordinator: SharedSessionCoordinator {
         AppSettings.shared.sessionNamingTheme
     }
 
-    override func preferredScrollbackBytes() -> Int? { AppSettings.shared.terminalBufferSize }
+    override func preferredScrollbackBytes() -> Int? {
+        AppSettings.shared.hasCustomTerminalBufferSize ? AppSettings.shared.terminalBufferSize : nil
+    }
 
     // MARK: - Init
 

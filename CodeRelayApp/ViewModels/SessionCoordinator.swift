@@ -21,7 +21,9 @@ final class SessionCoordinator: SharedSessionCoordinator {
         AppSettings.shared.sessionNamingTheme
     }
 
-    override func preferredScrollbackBytes() -> Int? { AppSettings.shared.terminalBufferSize }
+    override func preferredScrollbackBytes() -> Int? {
+        AppSettings.shared.hasCustomTerminalBufferSize ? AppSettings.shared.terminalBufferSize : nil
+    }
 
     /// - Parameter ownershipKeyPrefix: per-server UserDefaults namespace from
     ///   the hub (multi-server D8); nil keeps the single-server default.

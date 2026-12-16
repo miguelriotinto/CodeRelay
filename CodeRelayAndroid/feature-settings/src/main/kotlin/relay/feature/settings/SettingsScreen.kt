@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.roundToInt
 import relay.protocol.SessionNamingTheme
 
 /**
@@ -111,7 +112,10 @@ fun SettingsScreen(
                 ThemePickerRow(theme, settings::setSessionNamingTheme)
                 FontSizeStepperRow(fontSize, settings::setTerminalFontSize)
                 ScrollbackPickerRow(scrollback, settings::setTerminalScrollbackLines)
-                BufferSizeSliderRow(bufferSize, settings::setTerminalBufferSize)
+                BufferSizeSliderRow(bufferSize) {
+                    settings.setTerminalBufferSize(it)
+                    settings.setHasCustomTerminalBufferSize(true)
+                }
             }
 
             // 2) About
@@ -285,9 +289,9 @@ private fun BufferSizeSliderRow(bufferSize: Int, onChange: (Int) -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Server Scrollback Buffer", style = MaterialTheme.typography.bodyLarge)
+            Text("Reconnect Buffer", style = MaterialTheme.typography.bodyLarge)
             Text(
-                bufferSizeLabel(sliderValue.toInt()),
+                bufferSizeLabel(sliderValue.roundToInt()),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -295,7 +299,7 @@ private fun BufferSizeSliderRow(bufferSize: Int, onChange: (Int) -> Unit) {
         Slider(
             value = sliderValue,
             onValueChange = { sliderValue = it },
-            onValueChangeFinished = { onChange(sliderValue.toInt()) },
+            onValueChangeFinished = { onChange(sliderValue.roundToInt()) },
             valueRange = BUFFER_SIZE_MIN..BUFFER_SIZE_MAX,
             steps = 18,
         )

@@ -23,11 +23,11 @@ public struct SessionInfo: Codable, Equatable, Sendable {
     /// Nil when unknown or when the server predates cwd capture. Clients group
     /// sessions by this to form workspace rollups.
     public let workingDir: String?
-    /// The server-side scrollback ring buffer size this session was created
-    /// with, in bytes, when the client requested an override via
-    /// `session_create`'s `scrollbackBytes`. Nil when the default
-    /// (`RelayConfig.scrollbackSize`) was used, or when the server predates
-    /// per-session overrides.
+    /// The server-side scrollback ring buffer size applied to this session, in
+    /// bytes — always the resolved value (the client's requested override when
+    /// one was sent and accepted, otherwise the server's own default), never a
+    /// sentinel for "default was used". Nil only when decoded from a server
+    /// that predates this field.
     public let scrollbackBytes: Int?
 
     public init(
