@@ -140,7 +140,7 @@ private struct GeneralSettingsTab: View {
                     SettingsGroupRow(showDivider: false) {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Text("Reconnect buffer")
+                                Text("Reconnect Buffer")
                                 Spacer()
                                 Text(Self.scrollbackBytesLabel(settings.terminalBufferSize))
                                     .foregroundStyle(.secondary)
