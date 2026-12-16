@@ -68,4 +68,20 @@ final class SessionInfoTests: XCTestCase {
         // enriched with a new workingDir overrides
         XCTAssertEqual(info.enriched(activity: .active, agent: nil, workingDir: "/repo/z").workingDir, "/repo/z")
     }
+
+    func testScrollbackBytesDefaultsNilAndAbsentKeyDecodesNil() throws {
+        XCTAssertNil(base().scrollbackBytes)
+        let json = #"{"id":"\#(UUID().uuidString)","state":"active-attached","tokenId":"t","createdAt":1,"cols":80,"rows":24}"#
+        let decoded = try JSONDecoder().decode(SessionInfo.self, from: Data(json.utf8))
+        XCTAssertNil(decoded.scrollbackBytes)
+    }
+
+    func testScrollbackBytesRoundTripsAndSurvivesCopyHelpers() throws {
+        let info = SessionInfo(id: UUID(), name: "s", state: .activeAttached, tokenId: "t",
+                               createdAt: Date(), cols: 80, rows: 24, scrollbackBytes: 750_000)
+        let back = try JSONDecoder().decode(SessionInfo.self, from: JSONEncoder().encode(info))
+        XCTAssertEqual(back.scrollbackBytes, 750_000)
+        XCTAssertEqual(info.transitioning(to: .activeDetached).scrollbackBytes, 750_000)
+        XCTAssertEqual(info.with(name: "renamed").scrollbackBytes, 750_000)
+    }
 }

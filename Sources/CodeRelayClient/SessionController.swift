@@ -275,7 +275,7 @@ public final class SessionController: ObservableObject {
         )
 
         switch response {
-        case .sessionCreated(let id, _, _):
+        case .sessionCreated(let id, _, _, _):
             sessionId = id
             return id
         case .error(_, let message):

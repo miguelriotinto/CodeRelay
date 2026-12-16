@@ -23,6 +23,12 @@ public struct SessionInfo: Codable, Equatable, Sendable {
     /// Nil when unknown or when the server predates cwd capture. Clients group
     /// sessions by this to form workspace rollups.
     public let workingDir: String?
+    /// The server-side scrollback ring buffer size this session was created
+    /// with, in bytes, when the client requested an override via
+    /// `session_create`'s `scrollbackBytes`. Nil when the default
+    /// (`RelayConfig.scrollbackSize`) was used, or when the server predates
+    /// per-session overrides.
+    public let scrollbackBytes: Int?
 
     public init(
         id: UUID,
@@ -36,7 +42,8 @@ public struct SessionInfo: Codable, Equatable, Sendable {
         agent: String? = nil,
         agentState: AgentDetectedState? = nil,
         title: String? = nil,
-        workingDir: String? = nil
+        workingDir: String? = nil,
+        scrollbackBytes: Int? = nil
     ) {
         self.id = id
         self.name = name
@@ -50,6 +57,7 @@ public struct SessionInfo: Codable, Equatable, Sendable {
         self.agentState = agentState
         self.title = title
         self.workingDir = workingDir
+        self.scrollbackBytes = scrollbackBytes
     }
 
     // MARK: - Copy Helpers
@@ -59,21 +67,21 @@ public struct SessionInfo: Codable, Equatable, Sendable {
         SessionInfo(id: id, name: name, state: newState, tokenId: tokenId,
                     createdAt: createdAt, cols: cols, rows: rows,
                     activity: activity, agent: agent, agentState: agentState,
-                    title: title, workingDir: workingDir)
+                    title: title, workingDir: workingDir, scrollbackBytes: scrollbackBytes)
     }
 
     public func with(name newName: String?) -> SessionInfo {
         SessionInfo(id: id, name: newName, state: state, tokenId: tokenId,
                     createdAt: createdAt, cols: cols, rows: rows,
                     activity: activity, agent: agent, agentState: agentState,
-                    title: title, workingDir: workingDir)
+                    title: title, workingDir: workingDir, scrollbackBytes: scrollbackBytes)
     }
 
     public func with(tokenId newTokenId: String) -> SessionInfo {
         SessionInfo(id: id, name: name, state: state, tokenId: newTokenId,
                     createdAt: createdAt, cols: cols, rows: rows,
                     activity: activity, agent: agent, agentState: agentState,
-                    title: title, workingDir: workingDir)
+                    title: title, workingDir: workingDir, scrollbackBytes: scrollbackBytes)
     }
 
     public func enriched(
@@ -86,6 +94,7 @@ public struct SessionInfo: Codable, Equatable, Sendable {
         SessionInfo(id: id, name: name, state: state, tokenId: tokenId,
                     createdAt: createdAt, cols: cols, rows: rows,
                     activity: activity, agent: agent, agentState: agentState,
-                    title: title, workingDir: workingDir ?? self.workingDir)
+                    title: title, workingDir: workingDir ?? self.workingDir,
+                    scrollbackBytes: scrollbackBytes)
     }
 }

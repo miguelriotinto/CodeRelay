@@ -9,7 +9,7 @@ public enum ServerMessage: Equatable, Sendable {
     case authSuccess(protocolVersion: Int? = nil, tokenId: String? = nil, capabilities: [String]? = nil,
                      server: ServerIdentity? = nil)
     case authFailure(reason: String)
-    case sessionCreated(sessionId: UUID, cols: UInt16, rows: UInt16)
+    case sessionCreated(sessionId: UUID, cols: UInt16, rows: UInt16, scrollbackBytes: Int? = nil)
     case sessionAttached(sessionId: UUID, state: String)
     case sessionResumed(sessionId: UUID)
     case replayComplete(sessionId: UUID)
@@ -87,7 +87,7 @@ extension ServerMessage: Codable {
     private enum PayloadCodingKeys: String, CodingKey {
         case reason, sessionId, cols, rows, state, code, message, sessions, activity, agent, name, success, protocolVersion
         case agentState, title, workingDir, accepted, text, tokenId
-        case token, label, capabilities, serverId, serverName
+        case token, label, capabilities, serverId, serverName, scrollbackBytes
     }
 
     public func encodePayload(to encoder: Encoder) throws {
@@ -101,10 +101,11 @@ extension ServerMessage: Codable {
             try container.encodeIfPresent(server?.name, forKey: .serverName)
         case .authFailure(let reason):
             try container.encode(reason, forKey: .reason)
-        case .sessionCreated(let sessionId, let cols, let rows):
+        case .sessionCreated(let sessionId, let cols, let rows, let scrollbackBytes):
             try container.encode(sessionId, forKey: .sessionId)
             try container.encode(cols, forKey: .cols)
             try container.encode(rows, forKey: .rows)
+            try container.encodeIfPresent(scrollbackBytes, forKey: .scrollbackBytes)
         case .sessionAttached(let sessionId, let state):
             try container.encode(sessionId, forKey: .sessionId)
             try container.encode(state, forKey: .state)
@@ -184,7 +185,8 @@ extension ServerMessage: Codable {
             let sessionId = try container.decode(UUID.self, forKey: .sessionId)
             let cols = try container.decode(UInt16.self, forKey: .cols)
             let rows = try container.decode(UInt16.self, forKey: .rows)
-            return .sessionCreated(sessionId: sessionId, cols: cols, rows: rows)
+            let scrollbackBytes = try container.decodeIfPresent(Int.self, forKey: .scrollbackBytes)
+            return .sessionCreated(sessionId: sessionId, cols: cols, rows: rows, scrollbackBytes: scrollbackBytes)
         case "session_attached":
             let sessionId = try container.decode(UUID.self, forKey: .sessionId)
             let state = try container.decode(String.self, forKey: .state)

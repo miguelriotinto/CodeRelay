@@ -236,7 +236,7 @@ final class RelayMessageHandler: ChannelInboundHandler, @unchecked Sendable {
             sendServerMessage(.error(code: 400, message: "Already authenticated"), context: context)
         case .pairRequest:
             sendServerMessage(.error(code: 400, message: "Already authenticated"), context: context)
-        case .sessionCreate(let name, let cols, let rows):
+        case .sessionCreate(let name, let cols, let rows, _):
             handleSessionCreate(name: name, cols: cols, rows: rows, context: context)
         case .sessionAttach(let sessionId, let cols, let rows):
             handleSessionAttach(sessionId: sessionId, cols: cols, rows: rows, context: context)

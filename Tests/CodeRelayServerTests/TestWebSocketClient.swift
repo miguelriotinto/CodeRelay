@@ -182,7 +182,7 @@ final class TestWebSocketClient: @unchecked Sendable {
     /// `session_create` → the new session id.
     func createSession(name: String) async throws -> UUID {
         try await send(.sessionCreate(name: name, cols: 80, rows: 24))
-        guard case .sessionCreated(let id, _, _) = try await waitFor(["session_created"]) else {
+        guard case .sessionCreated(let id, _, _, _) = try await waitFor(["session_created"]) else {
             fatalError("waitFor returned a non-matching message")
         }
         return id

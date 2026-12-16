@@ -39,6 +39,40 @@ final class ServerMessageTests: ProtocolTestCase {
         XCTAssertEqual(payload?["rows"] as? Int, 24)
     }
 
+    // MARK: - sessionCreated scrollbackBytes
+
+    func testSessionCreatedRoundTripsWithScrollbackBytes() throws {
+        let original = ServerMessage.sessionCreated(sessionId: UUID(), cols: 80, rows: 24, scrollbackBytes: 2_000_000)
+        let envelope = MessageEnvelope.server(original)
+        let data = try encoder.encode(envelope)
+        let decoded = try decoder.decode(MessageEnvelope.self, from: data)
+        guard case .server(.sessionCreated(_, _, _, let scrollbackBytes)) = decoded else {
+            XCTFail("Expected sessionCreated"); return
+        }
+        XCTAssertEqual(scrollbackBytes, 2_000_000)
+    }
+
+    func testSessionCreatedRoundTripsWithoutScrollbackBytes() throws {
+        let original = ServerMessage.sessionCreated(sessionId: UUID(), cols: 80, rows: 24)
+        let envelope = MessageEnvelope.server(original)
+        let data = try encoder.encode(envelope)
+        let decoded = try decoder.decode(MessageEnvelope.self, from: data)
+        guard case .server(.sessionCreated(_, _, _, let scrollbackBytes)) = decoded else {
+            XCTFail("Expected sessionCreated"); return
+        }
+        XCTAssertNil(scrollbackBytes)
+    }
+
+    func testLegacySessionCreatedJSONWithoutScrollbackBytesDecodes() throws {
+        let id = UUID(uuidString: "12345678-1234-1234-1234-123456789ABC")!
+        let json = #"{"type":"session_created","payload":{"sessionId":"\#(id.uuidString)","cols":80,"rows":24}}"#
+        let envelope = try decoder.decode(MessageEnvelope.self, from: Data(json.utf8))
+        guard case .server(.sessionCreated(_, _, _, let scrollbackBytes)) = envelope else {
+            XCTFail("Expected sessionCreated"); return
+        }
+        XCTAssertNil(scrollbackBytes)
+    }
+
     func testSessionAttachedEncoding() throws {
         let id = UUID(uuidString: "12345678-1234-1234-1234-123456789ABC")!
         let msg = ServerMessage.sessionAttached(sessionId: id, state: "running")
@@ -215,7 +249,7 @@ final class ServerMessageTests: ProtocolTestCase {
         let id = "12345678-1234-1234-1234-123456789ABC"
         let json = #"{"type":"session_created","payload":{"sessionId":"\#(id)","cols":132,"rows":50}}"#
         let envelope = try decoder.decode(MessageEnvelope.self, from: Data(json.utf8))
-        guard case .server(.sessionCreated(let sessionId, let cols, let rows)) = envelope else {
+        guard case .server(.sessionCreated(let sessionId, let cols, let rows, _)) = envelope else {
             XCTFail("Expected sessionCreated"); return
         }
         XCTAssertEqual(sessionId.uuidString, id)

@@ -6,7 +6,7 @@ public enum ClientMessage: Equatable, Sendable {
     /// Optional and omitted when nil; the relay uses it only to notice one
     /// token in use on several devices (`TokenDeviceSharing`).
     case authRequest(token: String, protocolVersion: Int? = nil, deviceId: String? = nil)
-    case sessionCreate(name: String? = nil, cols: UInt16? = nil, rows: UInt16? = nil)
+    case sessionCreate(name: String? = nil, cols: UInt16? = nil, rows: UInt16? = nil, scrollbackBytes: Int? = nil)
     case sessionAttach(sessionId: UUID, cols: UInt16? = nil, rows: UInt16? = nil)
     /// Resume a detached session. `skipReplay` (defaults to false) lets the
     /// client opt out of receiving the server's ring-buffer replay when it
@@ -82,7 +82,7 @@ extension ClientMessage: Codable {
     private enum PayloadCodingKeys: String, CodingKey {
         case token, sessionId, cols, rows, name, data, protocolVersion, skipReplay
         case platform, deviceId, enabled, notifyOnFinished, topic, sandbox
-        case code, deviceName
+        case code, deviceName, scrollbackBytes
     }
 
     public func encodePayload(to encoder: Encoder) throws {
@@ -92,10 +92,11 @@ extension ClientMessage: Codable {
             try container.encode(token, forKey: .token)
             try container.encodeIfPresent(protocolVersion, forKey: .protocolVersion)
             try container.encodeIfPresent(deviceId, forKey: .deviceId)
-        case .sessionCreate(let name, let cols, let rows):
+        case .sessionCreate(let name, let cols, let rows, let scrollbackBytes):
             try container.encodeIfPresent(name, forKey: .name)
             try container.encodeIfPresent(cols, forKey: .cols)
             try container.encodeIfPresent(rows, forKey: .rows)
+            try container.encodeIfPresent(scrollbackBytes, forKey: .scrollbackBytes)
         case .sessionAttach(let sessionId, let cols, let rows):
             try container.encode(sessionId, forKey: .sessionId)
             try container.encodeIfPresent(cols, forKey: .cols)
@@ -154,7 +155,8 @@ extension ClientMessage: Codable {
             let name = try container.decodeIfPresent(String.self, forKey: .name)
             let cols = try container.decodeIfPresent(UInt16.self, forKey: .cols)
             let rows = try container.decodeIfPresent(UInt16.self, forKey: .rows)
-            return .sessionCreate(name: name, cols: cols, rows: rows)
+            let scrollbackBytes = try container.decodeIfPresent(Int.self, forKey: .scrollbackBytes)
+            return .sessionCreate(name: name, cols: cols, rows: rows, scrollbackBytes: scrollbackBytes)
         case "session_attach":
             let sessionId = try container.decode(UUID.self, forKey: .sessionId)
             let cols = try container.decodeIfPresent(UInt16.self, forKey: .cols)
