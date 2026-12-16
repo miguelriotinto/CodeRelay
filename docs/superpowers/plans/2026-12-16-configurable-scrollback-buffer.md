@@ -267,14 +267,16 @@ git commit -m "feat(server): clamp and apply per-session scrollback buffer overr
 
 **Files:**
 - Modify: `Sources/CodeRelayClient/SessionController.swift:271`
+- Modify: `Sources/CodeRelayClient/ViewModels/SharedSessionCoordinator.swift` (two spots: the `open func sessionNamingTheme()`-style hook, and `createNewSession()` at line ~729)
+- Modify: `CodeRelayApp/ViewModels/SessionCoordinator.swift` (the iOS subclass's override)
 - Modify: `CodeRelayApp/Models/AppSettings.swift`
 - Modify: `CodeRelayApp/Views/SettingsView.swift`
-- Modify: `CodeRelayApp/Views/Components/RelayTerminalView.swift` (or wherever `createSession`/`createNewSession` is actually called — grep for the coordinator's call site; `SessionController.createSession` itself is the one to extend, its caller just needs the new argument threaded through if the coordinator doesn't already read the server's own default)
 - Test: add to whatever existing `SessionControllerTests`/integration test already exercises `createSession` (follow existing naming)
 
 **Interfaces:**
 - Consumes: `ClientMessage.sessionCreate`/`ServerMessage.sessionCreated`'s new `scrollbackBytes` field (Task 1).
 - Produces: `SessionController.createSession(name:cols:rows:scrollbackBytes:)` — new trailing `scrollbackBytes: Int? = nil`.
+- Produces: `SharedSessionCoordinator.preferredScrollbackBytes() -> Int?` — a new `open func`, default `{ nil }`, called fresh by `createNewSession()` on every session creation. **Not** a stored property and **not** a direct `AppSettings.shared` read in the shared module: `SharedSessionCoordinator` lives in `CodeRelayClient`, which neither iOS's nor macOS's app-specific `AppSettings` type is visible to — `CodeRelayClient` has no dependency on `CodeRelayApp`/`CodeRelayMac`. This exactly mirrors the existing `open func sessionNamingTheme() -> SessionNamingTheme { .gameOfThrones }` (`SharedSessionCoordinator.swift:235`), which the iOS `SessionCoordinator` subclass already overrides to read `AppSettings.shared.sessionNamingTheme` (`CodeRelayApp/ViewModels/SessionCoordinator.swift`). Task 4 (macOS) overrides the same method in its own subclass — neither later task touches `SharedSessionCoordinator.swift` again.
 - Produces: `AppSettings.shared.terminalBufferSize: Int` (iOS), `@AppStorage("terminalBufferSize")`, default `500_000`.
 
 - [ ] **Step 1: Write the failing test for `SessionController.createSession` sending the new field**
@@ -322,9 +324,30 @@ In `CodeRelayApp/Models/AppSettings.swift`, next to the existing `terminalScroll
 @AppStorage("terminalBufferSize") var terminalBufferSize: Int = 500_000
 ```
 
-- [ ] **Step 6: Thread the setting into session creation**
+- [ ] **Step 6: Add the override hook and thread it into `createNewSession()`**
 
-Find the call site(s) where the app calls `SessionController.createSession`/`SharedSessionCoordinator.createNewSession` (grep for `createSession(` in `CodeRelayApp`/`CodeRelayClient`'s coordinator) and pass `scrollbackBytes: AppSettings.shared.terminalBufferSize`.
+In `Sources/CodeRelayClient/ViewModels/SharedSessionCoordinator.swift`, next to
+`open func sessionNamingTheme() -> SessionNamingTheme { .gameOfThrones }`
+(line 235), add:
+
+```swift
+/// This device's preferred per-session scrollback buffer size (bytes),
+/// read fresh on every session creation. Nil (the default) uses the
+/// server's own default. Overridden per-platform the same way
+/// `sessionNamingTheme()` is.
+open func preferredScrollbackBytes() -> Int? { nil }
+```
+
+In `createNewSession()` (line ~729), change the `controller.createSession(...)`
+call (line ~742) to pass `scrollbackBytes: self.preferredScrollbackBytes()`.
+
+Then in `CodeRelayApp/ViewModels/SessionCoordinator.swift`, next to the existing
+`override func sessionNamingTheme() -> SessionNamingTheme { AppSettings.shared.sessionNamingTheme }`,
+add:
+
+```swift
+override func preferredScrollbackBytes() -> Int? { AppSettings.shared.terminalBufferSize }
+```
 
 - [ ] **Step 7: Add the Settings UI slider**
 
@@ -361,18 +384,24 @@ git commit -m "feat(ios): add configurable scrollback buffer size setting"
 **Files:**
 - Modify: `CodeRelayMac/Models/AppSettings.swift`
 - Modify: `CodeRelayMac/Views/SettingsView.swift`
-- Modify: the macOS session-creation call site (mirrors Task 3 Step 6, on the macOS coordinator)
+- Modify: `CodeRelayMac/ViewModels/SessionCoordinator.swift:26-27` (add the sibling override, next to the existing `override func sessionNamingTheme() -> SessionNamingTheme { AppSettings.shared.sessionNamingTheme }`)
 
 **Interfaces:**
-- Consumes: `SessionController.createSession(...scrollbackBytes:)` (Task 3).
+- Consumes: `SessionController.createSession(...scrollbackBytes:)` and `SharedSessionCoordinator.preferredScrollbackBytes() -> Int?` (Task 3). This task does NOT touch `SharedSessionCoordinator.swift` itself — Task 3 already added the open hook and wired it into `createNewSession()`; macOS only needs its own one-line override, exactly like its existing `sessionNamingTheme()` override.
 
 - [ ] **Step 1: Add `terminalBufferSize` to macOS `AppSettings`**
 
 Same as Task 3 Step 5, namespaced like the existing `com.clauderelay.mac.terminalScrollbackLines` key (e.g. `com.clauderelay.mac.terminalBufferSize`), default `500_000`.
 
-- [ ] **Step 2: Thread it into macOS session creation**
+- [ ] **Step 2: Override `preferredScrollbackBytes()` in the macOS coordinator**
 
-Same as Task 3 Step 6, on whichever macOS call site invokes `createSession`.
+In `CodeRelayMac/ViewModels/SessionCoordinator.swift`, next to the existing
+`override func sessionNamingTheme() -> SessionNamingTheme { AppSettings.shared.sessionNamingTheme }`
+(lines 26-27), add:
+
+```swift
+override func preferredScrollbackBytes() -> Int? { AppSettings.shared.terminalBufferSize }
+```
 
 - [ ] **Step 3: Add the Settings UI slider**
 
@@ -399,9 +428,20 @@ git commit -m "feat(macos): add configurable scrollback buffer size setting"
 - Modify: `CodeRelayAndroid/core-protocol/src/main/kotlin/relay/protocol/SessionInfo.kt`
 - Modify: `CodeRelayAndroid/core-protocol/src/main/kotlin/relay/protocol/MessageEnvelope.kt`
 - Modify: `CodeRelayAndroid/core-net/src/main/kotlin/relay/net/SessionController.kt:255`
+- Modify: `CodeRelayAndroid/core-session/src/main/kotlin/relay/session/SessionCoordinator.kt` (constructor at line 162, `createNewSession()` at line ~965/982)
+- Modify: `CodeRelayAndroid/app/src/main/kotlin/relay/app/CoordinatorFactory.kt:87` (the `SessionCoordinator(...)` construction call)
 - Modify: `CodeRelayAndroid/core-protocol/src/test/kotlin/relay/protocol/MessageEnvelopeTest.kt`
 - Modify: `CodeRelayAndroid/feature-settings/.../AppSettings.kt`
 - Modify: `CodeRelayAndroid/feature-settings/.../SettingsScreen.kt`
+
+`core-protocol`, `core-net`, and `core-session` are all shared with Linux by
+source-dir inclusion — unlike Swift's per-platform subclass pattern, Kotlin's
+`SessionCoordinator` is a single concrete (non-open) class configured entirely
+by constructor parameters (see the existing `theme: SessionNamingTheme`
+parameter, which every platform's factory already passes its own
+`AppSettings`-read value into). Mirror that exact pattern for
+`preferredScrollbackBytes` rather than inventing an override hook — Kotlin has
+no per-platform subclass to override here.
 
 These `core-*` files are shared with Linux by source-dir inclusion (per top-level `CLAUDE.md`), so Task 6 needs no further protocol changes — only its own UI.
 
@@ -409,7 +449,8 @@ These `core-*` files are shared with Linux by source-dir inclusion (per top-leve
 - Produces: `ClientMessage.SessionCreate(name, cols, rows, scrollbackBytes: Int? = null)`.
 - Produces: `ServerMessage.SessionCreated(sessionId, cols, rows, scrollbackBytes: Int? = null)`.
 - Produces: `SessionInfo.scrollbackBytes: Int? = null`.
-- Produces: whatever Kotlin `core-net` `SessionController`'s session-creation function signature becomes (mirror Task 3's Swift signature — add a trailing `scrollbackBytes: Int? = null` parameter).
+- Produces: `core-net` `SessionController`'s session-creation function with a new trailing `scrollbackBytes: Int? = null` parameter.
+- Produces: `core-session.SessionCoordinator`'s new `preferredScrollbackBytes: Int? = null` constructor parameter (both the primary and secondary constructor) — Linux's `ConnectionSession.kt:94` (Task 6) passes its own value into this same parameter; Task 6 does not touch `SessionCoordinator.kt` itself.
 - Produces: `AppSettings.terminalBufferSize: StateFlow<Int>`, default `500_000`.
 
 - [ ] **Step 1: Write the failing `MessageEnvelopeTest` cases**
@@ -477,17 +518,34 @@ val scrollbackBytes: Int? = null,
 Run: `cd CodeRelayAndroid && ./gradlew :core-protocol:test`
 Expected: PASS
 
-- [ ] **Step 7: Thread the field through `core-net`'s `SessionController`**
+- [ ] **Step 7: Thread the field through `core-net`'s `SessionController` and `core-session`'s `SessionCoordinator`**
 
-At `SessionController.kt:255`, add a trailing `scrollbackBytes: Int? = null` parameter to whatever function wraps `ClientMessage.SessionCreate(name, cols, rows)` and pass it through as the fourth constructor argument.
+At `core-net/.../SessionController.kt:255`, add a trailing `scrollbackBytes: Int? = null` parameter to the function wrapping `ClientMessage.SessionCreate(name, cols, rows)` and pass it through as the fourth constructor argument.
+
+At `core-session/.../SessionCoordinator.kt:162`, add a new constructor parameter next to the existing `theme: SessionNamingTheme = SessionNamingTheme.DEFAULT` (line 169):
+
+```kotlin
+private val preferredScrollbackBytes: Int? = null,
+```
+
+Add the same parameter (with the same default) to the secondary `constructor(...)` overload (lines 177-196) and pass it through to the primary constructor call. In `createNewSession()` (line 982), change
+`sessionController.createSession(name, size?.first, size?.second)`
+to
+`sessionController.createSession(name, size?.first, size?.second, preferredScrollbackBytes)`.
 
 - [ ] **Step 8: Add `terminalBufferSize` to Android `AppSettings`**
 
 In `CodeRelayAndroid/feature-settings/.../AppSettings.kt`, next to `terminalScrollbackLines` (around line 159-160, 188), add a `StateFlow<Int>` named `terminalBufferSize`, default `500_000`, persisted the same way.
 
-- [ ] **Step 9: Thread it into Android session creation**
+- [ ] **Step 9: Pass it at Android's coordinator construction site**
 
-Find where Android's `HubViewModel`/coordinator calls the `core-net` session-creation function and pass `scrollbackBytes = appSettings.terminalBufferSize.value`.
+In `CodeRelayAndroid/app/src/main/kotlin/relay/app/CoordinatorFactory.kt:87`, next to the existing `theme = theme ?: settings.sessionNamingTheme.value` line inside the `SessionCoordinator(...)` call, add:
+
+```kotlin
+preferredScrollbackBytes = settings.terminalBufferSize.value,
+```
+
+(`settings` is already a parameter available in this factory function, per the existing `theme` line.)
 
 - [ ] **Step 10: Add the Settings UI control**
 
@@ -510,19 +568,25 @@ git commit -m "feat(android): add configurable scrollback buffer size setting"
 
 **Files:**
 - Modify: `CodeRelayLinux/feature-settings/.../AppSettings.kt` (Linux's own settings store, separate from Android's)
-- Modify: `CodeRelayLinux/app/src/main/kotlin/relay/app/Main.kt` (wiring, around lines 202, 458, 474 — mirrors where `terminalScrollbackLines` is threaded through `TerminalHooks`)
+- Modify: `CodeRelayLinux/app/src/main/kotlin/relay/app/ConnectionSession.kt:82-100` (the `SessionCoordinator(...)` construction call — this is the session-creation wiring site, NOT `Main.kt`/`TerminalHooks`, which only carries the unrelated local-display `terminalScrollbackLines` setting)
 - Modify: whichever Linux Compose screen renders Settings (locate via the same pattern as `terminalScrollbackLines`'s consumption)
 
 **Interfaces:**
-- Consumes: `ClientMessage.SessionCreate(..., scrollbackBytes:)`, `core-net` `SessionController`'s new parameter (Task 5 — shared source, no Linux-side protocol changes needed).
+- Consumes: `ClientMessage.SessionCreate(..., scrollbackBytes:)`, `core-net` `SessionController`'s new parameter, and `core-session.SessionCoordinator`'s new `preferredScrollbackBytes` constructor parameter (Task 5 — shared source, no Linux-side protocol or `core-session` changes needed here).
 
 - [ ] **Step 1: Add `terminalBufferSize` to Linux `AppSettings`**
 
 Mirror Task 5 Step 8's shape (`StateFlow<Int>`, default `500_000`), in Linux's own `feature-settings` module.
 
-- [ ] **Step 2: Thread it into Linux session creation**
+- [ ] **Step 2: Pass it at Linux's coordinator construction site**
 
-In `Main.kt`, wherever the app calls the `core-net` session-creation function (same call Task 5 extended), pass the Linux `AppSettings`'s `terminalBufferSize` value.
+In `CodeRelayLinux/app/src/main/kotlin/relay/app/ConnectionSession.kt`, inside the `SessionCoordinator(...)` call (around line 94, next to the existing `theme = settings.sessionNamingTheme.value` line), add:
+
+```kotlin
+preferredScrollbackBytes = settings.terminalBufferSize.value,
+```
+
+(`settings: AppSettings` is already a parameter of this factory function, per the existing `theme` line.)
 
 - [ ] **Step 3: Add the Settings UI control**
 
