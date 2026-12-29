@@ -69,7 +69,7 @@ struct ServiceManagerDetector {
             homebrewPlistName: foundHomebrewPlist,
             launchAgentPlistExists: fm.fileExists(
                 atPath: launchAgents.appendingPathComponent(launchAgentPlistName).path),
-            binaryPath: CommandLine.arguments.first ?? ""
+            binaryPath: CLIExecutable.path
         )
     }
 

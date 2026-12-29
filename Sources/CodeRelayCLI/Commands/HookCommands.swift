@@ -208,8 +208,7 @@ struct HookInstallCommand: AsyncParsableCommand {
     /// share directory, then in the repo (for a from-source run).
     static func locateBundledScript() -> URL? {
         let fm = FileManager.default
-        let cliDir = URL(fileURLWithPath: CommandLine.arguments[0])
-            .deletingLastPathComponent()
+        let cliDir = CLIExecutable.directory
         let candidates = [
             cliDir.appendingPathComponent("coderelay-state-hook.sh"),
             cliDir.appendingPathComponent("../share/coderelay/coderelay-state-hook.sh"),

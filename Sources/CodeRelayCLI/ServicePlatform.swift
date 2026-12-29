@@ -66,9 +66,7 @@ extension ServicePlatform {
     /// Search order: sibling of the CLI binary (covers a package install and a
     /// local build), then the platform's candidates, then its fallback.
     func findServerBinary() -> String {
-        let cliPath = CommandLine.arguments[0]
-        let cliDir = URL(fileURLWithPath: cliPath).deletingLastPathComponent().path
-        let siblingCandidate = cliDir + "/coderelay-server"
+        let siblingCandidate = CLIExecutable.directory.appendingPathComponent("coderelay-server").path
         if FileManager.default.isExecutableFile(atPath: siblingCandidate) {
             return siblingCandidate
         }
