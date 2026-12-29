@@ -35,12 +35,19 @@ struct MenuBarGroup: Identifiable, Equatable {
     let statusColor: Color
 }
 
+/// A connected server "New Session" can create on.
+struct NewSessionTarget: Identifiable, Equatable {
+    let id: UUID
+    let title: String
+}
+
 /// Menu bar dropdown's view model — derived from ActiveCoordinatorRegistry.
 @MainActor
 final class MenuBarViewModel: ObservableObject {
     @Published private(set) var connectionLabel: String = "Not connected"
     @Published private(set) var connectionColor: Color = .secondary
     @Published private(set) var groups: [MenuBarGroup] = []
+    @Published private(set) var newSessionTargets: [NewSessionTarget] = []
     @Published private(set) var sessions: [SessionInfo] = []
     @Published private(set) var activityStates: [UUID: ActivityState] = [:]
     @Published private(set) var agentIds: [UUID: String] = [:]
@@ -70,6 +77,7 @@ final class MenuBarViewModel: ObservableObject {
                     self.connectionLabel = "Not connected"
                     self.connectionColor = .secondary
                     self.groups = []
+                    self.newSessionTargets = []
                     self.sessions = []
                     self.activityStates = [:]
                     self.agentIds = [:]
@@ -108,6 +116,7 @@ final class MenuBarViewModel: ObservableObject {
                     self.followCoordinator(coordinator)
                 }
                 self.groups = Self.groups(from: sections)
+                self.newSessionTargets = Self.newSessionTargets(from: sections)
                 self.connectionColor = Self.connectionColor(for: sections, activeServerId: hub.activeRef?.serverId)
                 self.connectionLabel = Self.connectionLabel(for: sections, aggregate: hub.aggregate)
             }
@@ -126,6 +135,11 @@ final class MenuBarViewModel: ObservableObject {
             MenuBarGroup(id: s.id, title: titled ? s.title : nil, sessions: s.sessions,
                          statusColor: ServerSectionHeaderModel(section: s).dotColor)
         }
+    }
+
+    /// Only live servers: `createSession(on:)` refuses any other.
+    static func newSessionTargets(from sections: [ServerSection]) -> [NewSessionTarget] {
+        sections.filter { $0.status.isLive }.map { NewSessionTarget(id: $0.id, title: $0.title) }
     }
 
     static func connectionColor(for sections: [ServerSection], activeServerId: UUID?) -> Color {

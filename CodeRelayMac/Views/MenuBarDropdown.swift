@@ -5,6 +5,7 @@ import CodeRelayKit
 
 struct MenuBarDropdown: View {
     @StateObject private var viewModel = MenuBarViewModel()
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -57,42 +58,19 @@ struct MenuBarDropdown: View {
             // Actions
             VStack(alignment: .leading, spacing: 0) {
                 MenuButton(label: "Open Window") {
-                    NSApp.activate(ignoringOtherApps: true)
-                    for window in NSApp.windows where window.canBecomeMain {
-                        window.makeKeyAndOrderFront(nil)
-                        return
-                    }
+                    MainWindowPresenter.show(openWindow)
                 }
-                MenuButton(label: "New Session") {
-                    if let hub = ActiveCoordinatorRegistry.shared.hub,
-                       let serverId = hub.activeRef?.serverId ?? hub.sections.first(where: { $0.status.isLive })?.id {
-                        Task { await hub.createSession(on: serverId) }
-                    }
-                    NSApp.activate(ignoringOtherApps: true)
-                    for window in NSApp.windows where window.canBecomeMain {
-                        window.makeKeyAndOrderFront(nil)
-                        return
-                    }
-                }
-                .disabled(ActiveCoordinatorRegistry.shared.hub?.sections.contains(where: { $0.status.isLive }) != true)
+                newSessionItem
                 MenuButton(label: "Attach Session...") {
                     if let coordinator = ActiveCoordinatorRegistry.shared.coordinator {
                         coordinator.showQRScanner = true
                     }
-                    NSApp.activate(ignoringOtherApps: true)
-                    for window in NSApp.windows where window.canBecomeMain {
-                        window.makeKeyAndOrderFront(nil)
-                        return
-                    }
+                    MainWindowPresenter.show(openWindow)
                 }
                 .disabled(ActiveCoordinatorRegistry.shared.coordinator == nil)
                 MenuButton(label: "Servers...") {
                     NotificationCenter.default.post(name: .showServerList, object: nil)
-                    NSApp.activate(ignoringOtherApps: true)
-                    for window in NSApp.windows where window.canBecomeMain {
-                        window.makeKeyAndOrderFront(nil)
-                        return
-                    }
+                    MainWindowPresenter.show(openWindow)
                 }
                 MenuButton(label: "Settings...") {
                     NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
@@ -119,11 +97,61 @@ struct MenuBarDropdown: View {
         if let hub = ActiveCoordinatorRegistry.shared.hub {
             Task { await hub.select(ref) }
         }
-        NSApp.activate(ignoringOtherApps: true)
-        for window in NSApp.windows where window.canBecomeMain {
-            window.makeKeyAndOrderFront(nil)
-            return
+        MainWindowPresenter.show(openWindow)
+    }
+
+    /// One connected server: a plain item. Several: a submenu naming each, so
+    /// the user picks where the session goes instead of getting the first.
+    @ViewBuilder private var newSessionItem: some View {
+        let targets = viewModel.newSessionTargets
+        if targets.count > 1 {
+            Menu {
+                ForEach(targets) { target in
+                    Button(target.title) { createSession(on: target.id) }
+                }
+            } label: {
+                MenuRowLabel(label: "New Session", showsChevron: true)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+        } else {
+            MenuButton(label: "New Session") {
+                if let target = targets.first { createSession(on: target.id) }
+            }
+            .disabled(targets.isEmpty)
         }
+    }
+
+    private func createSession(on serverId: UUID) {
+        if let hub = ActiveCoordinatorRegistry.shared.hub {
+            Task { await hub.createSession(on: serverId) }
+        }
+        MainWindowPresenter.show(openWindow)
+    }
+}
+
+/// Brings the main window forward, whatever state it is in. A closed SwiftUI
+/// window is gone from `NSApp.windows`, so "find a window and order it front"
+/// finds nothing — the scene has to be asked for a new one.
+@MainActor
+enum MainWindowPresenter {
+    static let sceneId = "main"
+
+    static func show(_ openWindow: OpenWindowAction) {
+        NSApp.activate(ignoringOtherApps: true)
+        if let window = NSApp.windows.first(where: isMainWindow) {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            openWindow(id: sceneId)
+        }
+    }
+
+    /// SwiftUI names a scene's windows `<scene id>-AppWindow-<n>`; Settings
+    /// and the menu bar panel must not match.
+    static func isMainWindow(_ window: NSWindow) -> Bool {
+        window.identifier?.rawValue.hasPrefix(sceneId + "-") == true
     }
 }
 
@@ -187,24 +215,42 @@ private struct MenuButton: View {
     let label: String
     let action: () -> Void
 
+    var body: some View {
+        Button(action: action) {
+            MenuRowLabel(label: label)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// The row every action in the dropdown shares, so a submenu row lines up
+/// with the plain ones.
+private struct MenuRowLabel: View {
+    let label: String
+    var showsChevron = false
+
     @State private var isHovering = false
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        Button(action: action) {
+        HStack {
             Text(label)
-                .foregroundStyle(isEnabled ? .primary : .tertiary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
-                .contentShape(Rectangle())
-                .background(
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(isHovering && isEnabled ? Color.accentColor.opacity(0.25) : Color.clear)
-                        .padding(.horizontal, 6)
-                )
+            Spacer()
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
         }
-        .buttonStyle(.plain)
+        .foregroundStyle(isEnabled ? .primary : .tertiary)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .contentShape(Rectangle())
+        .background(
+            RoundedRectangle(cornerRadius: 4)
+                .fill(isHovering && isEnabled ? Color.accentColor.opacity(0.25) : Color.clear)
+                .padding(.horizontal, 6)
+        )
         .onHover { hovering in
             isHovering = hovering
         }

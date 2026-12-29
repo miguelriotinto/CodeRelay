@@ -29,6 +29,13 @@ final class MenuBarGroupingTests: XCTestCase {
         XCTAssertEqual(groups[1].sessions.count, 1, "cached rows stay listed")
     }
 
+    func testNewSessionTargetsAreTheLiveServersInOrder() {
+        let a = section("a", .live), b = section("b", .offline), c = section("c", .live)
+        XCTAssertEqual(MenuBarViewModel.newSessionTargets(from: [a, b, c]),
+                       [NewSessionTarget(id: a.id, title: a.title), NewSessionTarget(id: c.id, title: c.title)])
+        XCTAssertTrue(MenuBarViewModel.newSessionTargets(from: [b]).isEmpty)
+    }
+
     func testConnectionColourRules() {
         XCTAssertEqual(MenuBarViewModel.connectionColor(for: [section("a", .live)], activeServerId: nil), .green)
         XCTAssertEqual(MenuBarViewModel.connectionColor(for: [section("a", .live), section("b", .reconnecting)], activeServerId: nil), .orange)
