@@ -2,7 +2,7 @@ import XCTest
 @testable import CodeRelayCLI
 import CodeRelayKit
 
-/// Covers `claude-relay config validate`'s port checks.
+/// Covers `coderelay config validate`'s port checks.
 ///
 /// Regression context: the bound was 1–65535 while the admin API enforces
 /// 1024–65535 on writes (`AdminRoutes.validatePort`), so a privileged port like

@@ -7,7 +7,7 @@ import Foundation
 /// sees the other's sessions as its own. Nothing about that is a client bug,
 /// and nothing on the wire can tell the devices apart — except the device id
 /// clients send in `auth_request`. This records those sightings per token so
-/// the relay can warn and `claude-relay token list` can flag the token.
+/// the relay can warn and `coderelay token list` can flag the token.
 ///
 /// Pure value logic so the server (`TokenStore`) and the CLI share one rule.
 public enum TokenDeviceSharing {

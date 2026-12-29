@@ -124,7 +124,7 @@ To add a launch keybinding, first check the chord is free
 (`omarchy menu keybindings --print`), then in `~/.config/hypr/bindings.lua`:
 
 ```lua
-o.bind("SUPER + SHIFT + C", "CodeRelay", { launch = "coderelay" })
+o.bind("SUPER + SHIFT + C", "CodeRelay", { launch = "coderelay-app" })
 ```
 
 Hyprland window rules are deliberately **not** shipped — that syntax changes
@@ -187,7 +187,7 @@ unless `CODERELAY_TEST_HOST`/`PORT`/`TOKEN` are set):
   agent finished / needs input via `notify-send`, with click-to-focus through
   `--action`, suppressed for the session on screen. Auto-connect to the last
   server, and a session link with nothing connected opens that server. Pairing
-  from a `coderelay://pair` link, or by pasting the line `claude-relay setup`
+  from a `coderelay://pair` link, or by pasting the line `coderelay setup`
   prints. Window size is remembered.
 - **Omarchy.** The palette is followed live (a two-second stat of
   `colors.toml`), and the terminal font, size and padding come from the user's

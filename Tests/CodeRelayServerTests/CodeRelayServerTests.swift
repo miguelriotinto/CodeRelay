@@ -16,18 +16,18 @@ final class CodeRelayServerTests: XCTestCase {
         let tokenStore = TokenStore(directory: RelayConfig.configDirectory)
         var config = RelayConfig.default
 
-        // Set up paths to test certificates (generated in ~/.claude-relay/certs)
-        let certPath = "\(NSHomeDirectory())/.claude-relay/certs/cert.pem"
-        let keyPath = "\(NSHomeDirectory())/.claude-relay/certs/key.pem"
+        // Set up paths to test certificates (generated in ~/.coderelay/certs)
+        let certPath = "\(NSHomeDirectory())/.coderelay/certs/cert.pem"
+        let keyPath = "\(NSHomeDirectory())/.coderelay/certs/key.pem"
 
         // Only run test if cert files exist
         guard FileManager.default.fileExists(atPath: certPath),
               FileManager.default.fileExists(atPath: keyPath) else {
             throw XCTSkip(
-                "Test certificates not found. Run: mkdir -p ~/.claude-relay/certs && "
+                "Test certificates not found. Run: mkdir -p ~/.coderelay/certs && "
                 + "openssl req -x509 -newkey rsa:4096 "
-                + "-keyout ~/.claude-relay/certs/key.pem "
-                + "-out ~/.claude-relay/certs/cert.pem "
+                + "-keyout ~/.coderelay/certs/key.pem "
+                + "-out ~/.coderelay/certs/cert.pem "
                 + "-days 365 -nodes -subj '/CN=localhost'"
             )
         }

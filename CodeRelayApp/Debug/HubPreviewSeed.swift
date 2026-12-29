@@ -23,7 +23,7 @@ enum HubPreviewSeed {
 
     /// `CODERELAY_HUB_SEED_TOKEN=<token>` (with `CODERELAY_HUB_SEED=1`) seeds ONE
     /// live server instead — the loopback relay, authenticated with that token
-    /// (e.g. from `claude-relay token create --label readme-demo`) — for README
+    /// (e.g. from `coderelay token create --label readme-demo`) — for README
     /// screenshots of real sessions. Still the isolated suite: nothing of the
     /// real app is read or written, and the token is never stored.
     static var demoToken: String? { ProcessInfo.processInfo.environment["CODERELAY_HUB_SEED_TOKEN"] }

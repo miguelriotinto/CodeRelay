@@ -2,7 +2,7 @@ import XCTest
 @testable import CodeRelayCLI
 
 /// The Linux counterpart of `ServiceManagerDetectorTests`: which
-/// `claude-relay.service` definition is in effect, and what each service verb
+/// `coderelay.service` definition is in effect, and what each service verb
 /// should do about it (`docs/linux-server-spec.md` AD-4). Pure on every
 /// platform; the detector reads nothing but its injected inputs.
 final class SystemdUnitDetectorTests: XCTestCase {
@@ -63,7 +63,7 @@ final class SystemdUnitDetectorTests: XCTestCase {
         for verb in [ServiceVerb.start, .stop, .restart] {
             let nudge = detector(packaged: false, user: false).nudge(for: verb)
             XCTAssertNotNil(nudge)
-            XCTAssertTrue(nudge!.contains("claude-relay setup"), nudge!)
+            XCTAssertTrue(nudge!.contains("coderelay setup"), nudge!)
             XCTAssertTrue(nudge!.contains("nothing to \(verb.rawValue)"), nudge!)
         }
     }
@@ -73,7 +73,7 @@ final class SystemdUnitDetectorTests: XCTestCase {
     func testUserUnitPathHonoursXDGConfigHome() {
         // The directory is derived from the environment at call time; assert the
         // shape rather than a specific home so the test is host-independent.
-        XCTAssertTrue(SystemdUnitDetector.userUnitPath.hasSuffix("/systemd/user/claude-relay.service"))
-        XCTAssertEqual(SystemdUnitDetector.packagedUnitPath, "/usr/lib/systemd/user/claude-relay.service")
+        XCTAssertTrue(SystemdUnitDetector.userUnitPath.hasSuffix("/systemd/user/coderelay.service"))
+        XCTAssertEqual(SystemdUnitDetector.packagedUnitPath, "/usr/lib/systemd/user/coderelay.service")
     }
 }

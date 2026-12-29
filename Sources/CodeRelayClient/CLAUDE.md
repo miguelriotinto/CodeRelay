@@ -62,7 +62,7 @@ UI atoms both apps host (`Views/`).
   the store decodes the list all-or-nothing, so one wrong-typed field would
   otherwise wipe every bookmark.
 - `maxEnabled` is 8; `setEnabled` refuses the ninth with a `notice`.
-- Deep links (`SessionDeepLink`, scheme `coderelay`, legacy `clauderelay`,
+- Deep links (`SessionDeepLink`, scheme `coderelay`,
   optional `?server=<instanceId>`) route: instance id → unique live session →
   single server's remote attach → `.notFound`.
 - `HubMigration` runs once per install (`HubStateStore.isMigrated`): the

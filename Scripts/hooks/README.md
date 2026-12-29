@@ -1,6 +1,6 @@
 # CodeRelay state hook (F6 — hook-based state authority)
 
-`claude-relay-state-hook.sh` lets Claude Code report its **authoritative**
+`coderelay-state-hook.sh` lets Claude Code report its **authoritative**
 lifecycle state (working / blocked / idle) to the CodeRelay server, instead of
 the server inferring state by scraping the terminal screen.
 
@@ -24,12 +24,12 @@ The server injects two environment variables into every session's shell:
 
 | Variable                  | Value                                    |
 | ------------------------- | ---------------------------------------- |
-| `CLAUDE_RELAY_SESSION_ID` | the session UUID                         |
-| `CLAUDE_RELAY_ADMIN_PORT` | the localhost admin port to POST state to |
+| `CODERELAY_SESSION_ID` | the session UUID                         |
+| `CODERELAY_ADMIN_PORT` | the localhost admin port to POST state to |
 
 On each Claude Code lifecycle event, the hook maps the event to a state and
 POSTs `{"sessionId": ..., "state": ...}` to
-`http://127.0.0.1:$CLAUDE_RELAY_ADMIN_PORT/hook/state`. The admin server binds
+`http://127.0.0.1:$CODERELAY_ADMIN_PORT/hook/state`. The admin server binds
 `127.0.0.1` only, so this never leaves the machine — the same trust boundary as
 every other admin endpoint.
 
@@ -52,14 +52,14 @@ process detection, so the hook can never mislabel which agent is running.
 ## Install
 
 ```sh
-claude-relay hook install
+coderelay hook install
 ```
 
-That copies the script to `~/.claude-relay/hooks/`, makes it executable, backs up
+That copies the script to `~/.coderelay/hooks/`, makes it executable, backs up
 `~/.claude/settings.json` (only when it actually has an event to add), and
 registers the four lifecycle events — adding only
 what is missing, so it is safe to re-run and never clobbers hooks you already
-have. Use `--dry-run` to preview, and `claude-relay hook uninstall` to reverse it.
+have. Use `--dry-run` to preview, and `coderelay hook uninstall` to reverse it.
 
 <details>
 <summary>Manual install (if you prefer to edit settings.json yourself)</summary>
@@ -67,9 +67,9 @@ have. Use `--dry-run` to preview, and `claude-relay hook uninstall` to reverse i
 Copy the script somewhere stable and mark it executable:
 
 ```sh
-mkdir -p ~/.claude-relay/hooks
-cp Scripts/hooks/claude-relay-state-hook.sh ~/.claude-relay/hooks/
-chmod +x ~/.claude-relay/hooks/claude-relay-state-hook.sh
+mkdir -p ~/.coderelay/hooks
+cp Scripts/hooks/coderelay-state-hook.sh ~/.coderelay/hooks/
+chmod +x ~/.coderelay/hooks/coderelay-state-hook.sh
 ```
 
 Then register it for the relevant events in Claude Code's settings
@@ -80,16 +80,16 @@ argument; the hook derives the state from it:
 {
   "hooks": {
     "UserPromptSubmit": [
-      { "hooks": [{ "type": "command", "command": "~/.claude-relay/hooks/claude-relay-state-hook.sh UserPromptSubmit" }] }
+      { "hooks": [{ "type": "command", "command": "~/.coderelay/hooks/coderelay-state-hook.sh UserPromptSubmit" }] }
     ],
     "PreToolUse": [
-      { "hooks": [{ "type": "command", "command": "~/.claude-relay/hooks/claude-relay-state-hook.sh PreToolUse" }] }
+      { "hooks": [{ "type": "command", "command": "~/.coderelay/hooks/coderelay-state-hook.sh PreToolUse" }] }
     ],
     "Notification": [
-      { "hooks": [{ "type": "command", "command": "~/.claude-relay/hooks/claude-relay-state-hook.sh Notification" }] }
+      { "hooks": [{ "type": "command", "command": "~/.coderelay/hooks/coderelay-state-hook.sh Notification" }] }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "~/.claude-relay/hooks/claude-relay-state-hook.sh Stop" }] }
+      { "hooks": [{ "type": "command", "command": "~/.coderelay/hooks/coderelay-state-hook.sh Stop" }] }
     ]
   }
 }

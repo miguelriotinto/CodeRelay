@@ -1,20 +1,15 @@
 import Foundation
 
 /// The `coderelay://pair?host=&port=&tls=&code=` deep link produced by
-/// `claude-relay setup` and consumed by the apps.
+/// `coderelay setup` and consumed by the apps.
 ///
 /// Parsing and validation live here, in the shared kit, so the server-side
 /// producer and all three clients agree on exactly what a valid pairing link
 /// is — and so hostile input is rejected in one tested place.
 public struct PairingURL: Equatable, Sendable {
-    /// The URL scheme, renamed from `clauderelay` with the CodeRelay →
-    /// CodeRelay rebrand.
-    ///
-    /// Deliberately a hard cutover, not a dual-scheme deprecation: a pairing
-    /// code lives five minutes and a session link is generated on demand, so
-    /// there is no persisted corpus of old URLs to honour. The cost is that
-    /// server and clients must be updated together — a QR from an older
-    /// `claude-relay setup` will not open in a client built after this change.
+    /// The URL scheme. There is exactly one: a pairing code lives five
+    /// minutes and a session link is generated on demand, so no corpus of
+    /// older URLs exists to honour. Server and clients must agree on it.
     public static let scheme = "coderelay"
     public static let host = "pair"
 

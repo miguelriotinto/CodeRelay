@@ -52,7 +52,7 @@ final class PairingViewModel: ObservableObject, TLSPortForm {
     static func message(for error: PairingError, host: String, useTLS: Bool) -> String {
         switch error {
         case .invalidCode:
-            return "That code is invalid or has expired. Run `claude-relay setup` again for a fresh code."
+            return "That code is invalid or has expired. Run `coderelay setup` again for a fresh code."
         case .rateLimited:
             return "Too many attempts from this device. Wait a minute and try again."
         case .tlsRequired:
@@ -60,7 +60,7 @@ final class PairingViewModel: ObservableObject, TLSPortForm {
         case .unreachable:
             return "Could not reach \(host). Check you are on the same network as the Mac."
         case .timedOut:
-            return "The server did not respond. Check it is running with `claude-relay status`."
+            return "The server did not respond. Check it is running with `coderelay status`."
         case .server(let code, let text):
             return "Pairing failed (\(code)): \(text)"
         }

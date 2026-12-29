@@ -170,7 +170,7 @@ jobs:
             echo
             echo "**[Download $DMG]($URL)** · signed with Developer ID, notarized and stapled by Apple · macOS 14+ · Apple silicon and Intel"
             echo
-            echo "Open the DMG and drag Code[Relay] to Applications. You also need the CodeRelay server on the computer you connect to: \`brew install miguelriotinto/coderelay/coderelay\`, then \`claude-relay setup\`."
+            echo "Open the DMG and drag Code[Relay] to Applications. You also need the CodeRelay server on the computer you connect to: \`brew install miguelriotinto/coderelay/coderelay\`, then \`coderelay setup\`."
             echo
             echo "SHA-256 \`$SHA\`"
             echo

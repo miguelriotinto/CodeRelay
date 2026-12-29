@@ -11,8 +11,8 @@ let buildsAppleClients = true
 #endif
 
 var products: [Product] = [
-    .executable(name: "claude-relay-server", targets: ["CodeRelayServer"]),
-    .executable(name: "claude-relay", targets: ["CodeRelayCLI"]),
+    .executable(name: "coderelay-server", targets: ["CodeRelayServer"]),
+    .executable(name: "coderelay", targets: ["CodeRelayCLI"]),
     .library(name: "CodeRelayKit", targets: ["CodeRelayKit"]),
 ]
 

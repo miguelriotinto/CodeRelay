@@ -147,7 +147,7 @@ CLI, Cursor Agent CLI, Droid** (revisit the rest of herdr's list as demand appea
 
 ### Acceptance
 Each new agent is detected (name + working/idle/blocked) with no regression to the existing three;
-manifests live in-repo with user-override support (`~/.claude-relay/agents/<id>.json`) intact.
+manifests live in-repo with user-override support (`~/.coderelay/agents/<id>.json`) intact.
 
 ---
 

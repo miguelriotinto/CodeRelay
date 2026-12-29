@@ -32,8 +32,8 @@ upload key — losing it requires a Play-side key reset. Store it outside the re
 ```bash
 keytool -genkeypair \
   -v \
-  -keystore claude-relay-upload.jks \
-  -alias claude-relay-upload \
+  -keystore coderelay-upload.jks \
+  -alias coderelay-upload \
   -keyalg RSA \
   -keysize 4096 \
   -validity 10000 \
@@ -53,9 +53,9 @@ Create `CodeRelayAndroid/keystore.properties` (the Android project root, next
 to `settings.gradle.kts`). This file is in `.gitignore`. Template:
 
 ```properties
-storeFile=/absolute/path/to/claude-relay-upload.jks
+storeFile=/absolute/path/to/coderelay-upload.jks
 storePassword=<store password>
-keyAlias=claude-relay-upload
+keyAlias=coderelay-upload
 keyPassword=<key password>
 ```
 

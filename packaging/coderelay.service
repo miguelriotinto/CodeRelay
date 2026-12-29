@@ -2,15 +2,15 @@
 #
 # Installed to /usr/lib/systemd/user/ by the coderelay-server-bin package.
 # Enable it for your account with:
-#   systemctl --user enable --now claude-relay.service
+#   systemctl --user enable --now coderelay.service
 # or let the CLI do it:
-#   claude-relay setup
+#   coderelay setup
 #
 # Starts with your session (like a macOS LaunchAgent) and restarts on failure.
 # For a host that must serve with nobody logged in, run:
 #   loginctl enable-linger
 #
-# Logs: journalctl --user -u claude-relay.service -f
+# Logs: journalctl --user -u coderelay.service -f
 
 [Unit]
 Description=CodeRelay terminal relay server
@@ -19,7 +19,7 @@ After=default.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/claude-relay-server
+ExecStart=/usr/bin/coderelay-server
 WorkingDirectory=%h
 Restart=always
 RestartSec=5

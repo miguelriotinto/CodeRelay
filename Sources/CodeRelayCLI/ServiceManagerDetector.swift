@@ -19,25 +19,23 @@ enum ServiceVerb: String {
 ///
 /// | Manager             | Label / plist                                          |
 /// | ------------------- | ------------------------------------------------------ |
-/// | `brew services`     | `sh.brew.coderelay` (before the rename: `sh.brew.clauderelay`, `homebrew.mxcl.clauderelay`) |
-/// | `claude-relay load` | `com.claude.relay`                                     |
+/// | `brew services`     | `sh.brew.coderelay` (`homebrew.mxcl.coderelay` on an old Homebrew) |
+/// | `coderelay load`    | `com.coderelay.server`                                 |
 ///
-/// Every service command used to hardcode `com.claude.relay`, so on a Homebrew
+/// Every service command used to hardcode the launch agent's label, so on a Homebrew
 /// install — the documented path — `start`/`stop`/`restart`/`unload` failed with
 /// a raw `launchctl failed:` error against a label that was never loaded.
 /// `status`/`health` were unaffected because they talk to the admin HTTP API.
 struct ServiceManagerDetector {
 
-    // The formula was renamed clauderelay → coderelay, and Homebrew renamed its
-    // label prefix from homebrew.mxcl. to sh.brew. A Mac that has not upgraded
-    // since still runs the service under an old label, so all are recognised.
+    // Homebrew renamed its label prefix from homebrew.mxcl. to sh.brew.; a
+    // service started by an old Homebrew still runs under the former.
     static let homebrewPlistNames = [
         "sh.brew.coderelay.plist",            // current
-        "sh.brew.clauderelay.plist",          // before the formula rename
-        "homebrew.mxcl.clauderelay.plist"     // legacy label prefix
+        "homebrew.mxcl.coderelay.plist"       // legacy label prefix
     ]
     static let formulaName = "coderelay"
-    static let launchAgentPlistName = "com.claude.relay.plist"
+    static let launchAgentPlistName = "com.coderelay.server.plist"
 
     private let homebrewPlistExists: Bool
     private let homebrewPlistName: String?  // which specific Homebrew plist was found
@@ -75,8 +73,8 @@ struct ServiceManagerDetector {
         )
     }
 
-    /// The formula `brew services` must be given: the one whose plist was found
-    /// (an unmigrated install answers only to its old name), else the current one.
+    /// The formula `brew services` must be given: the one whose plist was
+    /// found, else the current one.
     var formula: String {
         guard let plist = homebrewPlistName else { return Self.formulaName }
         return plist
@@ -107,7 +105,7 @@ struct ServiceManagerDetector {
     private func command(for verb: ServiceVerb) -> String? {
         switch owner {
         case .homebrew, .both: return "brew services \(verb.rawValue) \(formula)"
-        case .launchAgent:     return "claude-relay \(verb.rawValue)"
+        case .launchAgent:     return "coderelay \(verb.rawValue)"
         case .none:            return nil
         }
     }
@@ -135,10 +133,10 @@ struct ServiceManagerDetector {
             return """
             Two service managers are installed for \(formula):
               • \(brewPlist) (Homebrew)
-              • \(Self.launchAgentPlistName) (claude-relay load)
+              • \(Self.launchAgentPlistName) (coderelay load)
             Both will try to bind the WebSocket port. Remove one before continuing:
               brew services stop \(formula)     # keep the CLI-managed agent
-              claude-relay unload                # keep the Homebrew-managed one
+              coderelay unload                # keep the Homebrew-managed one
             """
 
         case .homebrew:
@@ -175,7 +173,7 @@ struct ServiceManagerDetector {
             case .start, .stop, .restart:
                 let installer = installedViaHomebrew
                     ? "  brew services start \(formula)"
-                    : "  claude-relay setup"
+                    : "  coderelay setup"
                 return """
                 No service is installed yet, so there is nothing to \(verb.rawValue).
                 Install and start it with:

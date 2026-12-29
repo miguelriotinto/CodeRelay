@@ -461,7 +461,7 @@ final class RelayMessageHandler: ChannelInboundHandler, @unchecked Sendable {
                         RelayLogger.log(.error, category: "auth",
                             "Token \(info.id)\(label) is now in use on \(others + 1) devices. Sessions are owned "
                             + "per token, so these devices share one session pane. Give each device its own "
-                            + "token: claude-relay token create --label <device>")
+                            + "token: coderelay token create --label <device>")
                     }
                 }
                 return AuthSuccessPayload(
@@ -599,7 +599,7 @@ final class RelayMessageHandler: ChannelInboundHandler, @unchecked Sendable {
         let gateIP = self.remoteIP
 
         // Label the token after the device so it is identifiable and
-        // individually revocable in `claude-relay token list`.
+        // individually revocable in `coderelay token list`.
         // Attacker-controlled deviceName/platform can embed \n to forge log
         // lines or ANSI escapes to corrupt terminals: one shared rule.
         var safeName = LabelSanitizer.sanitize(deviceName)

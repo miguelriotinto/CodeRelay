@@ -15,8 +15,8 @@ class SessionDeepLinkTest {
     @Test fun parsesServerQuery() =
         assertEquals(SessionDeepLink(sid, iid), SessionDeepLink.parse("coderelay://session/$sid?server=$iid"))
 
-    @Test fun acceptsLegacySchemeAndAnyCase() =
-        assertEquals(SessionDeepLink(sid), SessionDeepLink.parse("ClaudeRelay://SESSION/${sid.toString().uppercase()}"))
+    @Test fun acceptsAnyCase() =
+        assertEquals(SessionDeepLink(sid), SessionDeepLink.parse("CodeRelay://SESSION/${sid.toString().uppercase()}"))
 
     @Test fun ignoresAMalformedServerValue() =
         assertEquals(SessionDeepLink(sid), SessionDeepLink.parse("coderelay://session/$sid?server=not-a-uuid"))

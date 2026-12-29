@@ -13,16 +13,18 @@ swift test --filter testTokenGeneration        # One test by name
 
 **Server management** (always use CLI, never run server binary directly or pkill):
 ```bash
-swift run claude-relay load --ws-port 9200     # Install + start launchd service
-swift run claude-relay unload                  # Remove launchd service
-swift run claude-relay start|stop|restart      # Manage running service
-swift run claude-relay status                  # Check service status
-swift run claude-relay health                  # Health check
-swift run claude-relay logs show               # View logs
-swift run claude-relay token create --port 9100 --label "dev"  # Create auth token
+swift run coderelay load --ws-port 9200     # Install + start launchd service
+swift run coderelay unload                  # Remove launchd service
+swift run coderelay start|stop|restart      # Manage running service
+swift run coderelay status                  # Check service status
+swift run coderelay health                  # Health check
+swift run coderelay logs show               # View logs
+swift run coderelay token create --port 9100 --label "dev"  # Create auth token
 ```
 
-Note: Service commands are top-level (`claude-relay stop`), while token/session/config/log commands are grouped (`claude-relay token create`, `claude-relay session list`, etc.).
+Note: Service commands are top-level (`coderelay stop`), while token/session/config/log commands are grouped (`coderelay token create`, `coderelay session list`, etc.).
+
+Every server-side name is `coderelay`: the binaries `coderelay` / `coderelay-server`, the config dir `~/.coderelay`, the launchd label `com.coderelay.server`, the systemd unit `coderelay.service`, the session env vars `CODERELAY_SESSION_ID` / `CODERELAY_ADMIN_PORT`, the hook script `coderelay-state-hook.sh`, Homebrew's `var/log/coderelay` and the Linux server tarball `coderelay-server-vX.Y.Z-linux-x86_64.tar.gz`. The rename from the previous product name was a hard cut after v0.3.54 — no aliases, no config-dir migration, no legacy deep-link scheme; `CHANGELOG.md` carries the one-time migration commands. The only names left from before are the apps' on-device persistence keys (UserDefaults / Keychain / DataStore), kept because renaming them would erase every device's saved servers and tokens. On Arch the desktop client's launcher is `/usr/bin/coderelay-app`, because `/usr/bin/coderelay` is the CLI.
 
 **iOS app**: Open `CodeRelay.xcodeproj` in Xcode, Cmd+R. After changing CodeRelayClient or CodeRelayKit sources, rebuild the iOS app in Xcode to pick up changes.
 
@@ -58,9 +60,9 @@ safe areas. Sheets with toolbar items keep the inset: at full height the iOS
 27.1 SDK lays their toolbar out vertically IN the status column, and spanning
 rows slide under those buttons. Every other view honours the inset.
 
-**Launchd**: Plist at `~/Library/LaunchAgents/com.claude.relay.plist`. The `load` command locates the server binary via a fallback chain: sibling of the CLI binary, `/opt/homebrew/bin/`, `/usr/local/bin/`, `~/.claude-relay/bin/`.
+**Launchd**: Plist at `~/Library/LaunchAgents/com.coderelay.server.plist`. The `load` command locates the server binary via a fallback chain: sibling of the CLI binary, `/opt/homebrew/bin/`, `/usr/local/bin/`, `~/.coderelay/bin/`.
 
-**Linux server**: the same `CodeRelayServer`/`CodeRelayCLI`/`CodeRelayKit` targets build and run on Linux (Arch/Omarchy and any systemd host) — see `docs/linux-server-spec.md`. `Package.swift` is platform-conditional: under `os(Linux)` the Apple client library (`CodeRelayClient`) is not declared. `swift build && swift test` run there. The service is a **systemd user unit** (`claude-relay.service`), not launchd; `claude-relay load/unload/start/stop/restart` drive `systemctl --user` via the `ServicePlatform` seam (`LaunchdService` on macOS, `SystemdService` on Linux). CI fails if the Linux resolve changes `Package.resolved`. The `linux-server` CI job builds and tests on Ubuntu.
+**Linux server**: the same `CodeRelayServer`/`CodeRelayCLI`/`CodeRelayKit` targets build and run on Linux (Arch/Omarchy and any systemd host) — see `docs/linux-server-spec.md`. `Package.swift` is platform-conditional: under `os(Linux)` the Apple client library (`CodeRelayClient`) is not declared. `swift build && swift test` run there. The service is a **systemd user unit** (`coderelay.service`), not launchd; `coderelay load/unload/start/stop/restart` drive `systemctl --user` via the `ServicePlatform` seam (`LaunchdService` on macOS, `SystemdService` on Linux). CI fails if the Linux resolve changes `Package.resolved`. The `linux-server` CI job builds and tests on Ubuntu.
 
 ## Release Process
 
@@ -79,7 +81,7 @@ Five SPM targets + iOS app + macOS app (both XcodeGen-managed via `project.yml`)
 - **CPTYShim** — C shim for `forkpty` used by PTYSession.
 - **CodeRelayKit** — Shared library: wire-protocol models, config, and the pluggable `CodingAgent` registry. Used by all other targets.
 - **CodeRelayServer** — NIO-based server: `WebSocketServer` (port 9200, optional TLS via NIO-SSL) + `AdminHTTPServer` (port 9100, localhost-only). Actor-based (`SessionManager`, `TokenStore`, `PTYSession`). `RelayMessageHandler` holds a **shared static `JSONEncoder`/`JSONDecoder` — a single pair across all connections**.
-- **CodeRelayCLI** — ArgumentParser CLI (`claude-relay`): token/session/config/service/log management. Talks to the admin HTTP API; `AdminClient` requests timeout at 10 s (127.0.0.1-only).
+- **CodeRelayCLI** — ArgumentParser CLI (`coderelay`): token/session/config/service/log management. Talks to the admin HTTP API; `AdminClient` requests timeout at 10 s (127.0.0.1-only).
 - **CodeRelayClient** — URLSessionWebSocketTask client: transport, session lifecycle, cross-platform coordination, auth. Also hosts the shared UI atoms under `Views/` used by both apps.
 - **CodeRelayApp/** — iOS SwiftUI app (not in SPM, uses Xcode project). Depends on CodeRelayClient + SwiftTerm.
 - **CodeRelayMac/** — macOS SwiftUI app (not in SPM, uses Xcode project). Menu-bar persistent, single-window with sidebar + native tab support, full iOS feature parity.
@@ -90,9 +92,9 @@ All WebSocket messages use `MessageEnvelope`: `{"type":"<type_string>","payload"
 
 `ClientMessage` and `ServerMessage` cannot be decoded standalone — they must go through `MessageEnvelope`. Terminal I/O (`input`/`output`) uses raw binary WebSocket frames, not the envelope protocol.
 
-**Protocol versioning**: Client sends `protocolVersion` in `auth_request`; server responds with `protocolVersion` in `auth_success`. `minProtocolVersion` is 0 for backward compatibility with older clients. **v3** (multi-server spec, `docs/superpowers/specs/2026-10-28-multi-server-sessions-design.md`) added optional `serverId`/`serverName` to `auth_success` and `pair_success` (`ServerIdentity` in CodeRelayKit; omitted when nil, so v2 peers interoperate), put `serverId` into push payloads and `?server=<id>` onto push deep links, and namespaced the push collapse key by instance id. The id lives in `~/.claude-relay/instance.json` (`ServerIdentityStore`), minted once and never regenerated unless the file is corrupt. **v4** (session takeover notices, `docs/superpowers/specs/2026-10-31-session-takeover-notices-design.md`) added the server push `session_ended {sessionId, reason: exited|terminated|expired}`, sent to the owning token's connections that authenticated with v4 or later (older clients would log a decode warning per event); a client-initiated terminate gets both `session_terminated` and `session_ended`, so client handling is idempotent. Clients only expect ended notices from v4 relays.
+**Protocol versioning**: Client sends `protocolVersion` in `auth_request`; server responds with `protocolVersion` in `auth_success`. `minProtocolVersion` is 0 for backward compatibility with older clients. **v3** (multi-server spec, `docs/superpowers/specs/2026-10-28-multi-server-sessions-design.md`) added optional `serverId`/`serverName` to `auth_success` and `pair_success` (`ServerIdentity` in CodeRelayKit; omitted when nil, so v2 peers interoperate), put `serverId` into push payloads and `?server=<id>` onto push deep links, and namespaced the push collapse key by instance id. The id lives in `~/.coderelay/instance.json` (`ServerIdentityStore`), minted once and never regenerated unless the file is corrupt. **v4** (session takeover notices, `docs/superpowers/specs/2026-10-31-session-takeover-notices-design.md`) added the server push `session_ended {sessionId, reason: exited|terminated|expired}`, sent to the owning token's connections that authenticated with v4 or later (older clients would log a decode warning per event); a client-initiated terminate gets both `session_terminated` and `session_ended`, so client handling is idempotent. Clients only expect ended notices from v4 relays.
 
-**Ownership is per token, so a shared token is a shared pane.** `session_list` returns every session the token owns; two devices on one token each see the other's sessions as their own — that is configuration, not a client bug. `auth_request` carries an optional `deviceId` (the same id push registration sends; all four clients, omitted when nil, no version bump). `TokenStore.recordDevice` keeps a bounded `devices` map on `TokenInfo` (`TokenDeviceSharing`: 7-day window, 16 ids, cleared by rotate) and the relay logs one error line when a second device joins a token — once per device joining, not per reconnect. `claude-relay token list` shows a DEVICES column (`2 (shared)`). The fix is one token per device. `session_create`'s `scrollbackBytes` is the same additive-optional-field pattern as `deviceId` and `auth_success.capabilities`: a trailing `Int?` on `ClientMessage.sessionCreate` and `ServerMessage.sessionCreated`, omitted when nil, needing no version bump — the server clamps it into `RelayConfig.scrollbackOverrideRange` rather than rejecting it (see "Memory Bounds").
+**Ownership is per token, so a shared token is a shared pane.** `session_list` returns every session the token owns; two devices on one token each see the other's sessions as their own — that is configuration, not a client bug. `auth_request` carries an optional `deviceId` (the same id push registration sends; all four clients, omitted when nil, no version bump). `TokenStore.recordDevice` keeps a bounded `devices` map on `TokenInfo` (`TokenDeviceSharing`: 7-day window, 16 ids, cleared by rotate) and the relay logs one error line when a second device joins a token — once per device joining, not per reconnect. `coderelay token list` shows a DEVICES column (`2 (shared)`). The fix is one token per device. `session_create`'s `scrollbackBytes` is the same additive-optional-field pattern as `deviceId` and `auth_success.capabilities`: a trailing `Int?` on `ClientMessage.sessionCreate` and `ServerMessage.sessionCreated`, omitted when nil, needing no version bump — the server clamps it into `RelayConfig.scrollbackOverrideRange` rather than rejecting it (see "Memory Bounds").
 
 **Scrollback replay**: After `session_attached` / `session_resumed`, the server sends ring-buffer scrollback as binary frames, then a `replay_complete` envelope, then `session_activity`, before live PTY output begins. Always emitted, even when the buffer is empty — clients use it as the "you can render now" signal. The client (`TerminalViewModel`) holds incoming bytes in `pendingOutput` while `isReplaying` is true (set by the coordinator before attach/resume) and flushes them in one batch on `endReplay()`. This keeps SwiftTerm's `queuePendingDisplay` coalescing 60 fps frames into a single render, so the user sees the final terminal state instead of watching history scroll past. `session_attach`/`session_resume` may carry `cols`/`rows`; the server resizes the PTY to them **before** reading the ring buffer and before the post-replay repaint. A `resize` received while unattached is deferred (`RelayMessageHandler.pendingGrid`) and applied at the next attach/resume/create rather than dropped — the session-switch race where the incoming view's resize landed between `detach` and `resume`. The request's own grid wins over a deferred one (`takeGrid`, which consumes it either way); for `session_create` the grid is the PTY's **spawn** size (`grid?.cols ?? 80`), reported back in `session_created` and stored in `SessionInfo`. A grid arriving after `takeGrid` ran — during the in-flight attach — is applied in `onSuccess` via `applyLatePendingGrid` and is deliberately unordered against the repaint: either interleaving ends with a redraw at the new grid.
 
@@ -180,7 +182,7 @@ Two-layer validation:
 - **CLI client-side** (`ConfigSetCommand`): rejects unknown keys, out-of-range ports, invalid log levels, negative `maxSessionsPerToken`, and unreadable `tlsCert`/`tlsKey` paths before shipping to the admin API. The switch matches on `(key, ConfigValue)` pairs, so a **non-numeric** port infers as `.string`, misses the `.int` case, and falls through to the server to reject — client-side type checking is a fast path, not a guarantee.
 - **Server-side** (`AdminRoutes.applyConfigValue()`): the authority. Ports must be in `RelayConfig.portRange`, `scrollbackSize` >= 1024, `detachTimeout` >= 0, `maxSessionsPerToken` >= 0, `logLevel` one of trace/debug/info/warning/error; push bools (`pushEnabled`/`pushNotifyOnFinished`/`apnsUseSandbox`) must parse as bool, and `apnsKeyPath`/`fcmServiceAccountPath` must be readable regular files.
 
-`claude-relay config validate` is a third, **narrower and server-dependent**
+`coderelay config validate` is a third, **narrower and server-dependent**
 check: it fetches `/config` over the admin API (so the service must be running)
 and verifies only the two ports plus `wsPort != adminPort`. Two deliberate
 details:
@@ -459,7 +461,7 @@ what they stored on devices.
 - **Prompt optimizer** (the "magic wand", removed in server 0.3.45 / iOS 1.5 /
   Mac 1.2): gone from the wire protocol (`optimize_prompt`, `replace_prompt` and
   their results), the relay (`Prompt/`, the `promptOptimizer*` config keys,
-  `POST /optimizer/try`, `claude-relay optimizer try`) and every client.
+  `POST /optimizer/try`, `coderelay optimizer try`) and every client.
   `auth_success.capabilities` stays as an optional extension point; no relay
   sends one. A `config.json` that still holds `promptOptimizer*` keys loads
   normally and loses them on the next save. Each client scrubs the optimizer's
@@ -488,9 +490,9 @@ what they stored on devices.
 
 ## Configuration
 
-Config stored in `~/.claude-relay/config.json`. Default ports: WS=9200, Admin=9100. On this dev machine, admin port is configured as 9100.
+Config stored in `~/.coderelay/config.json`. Default ports: WS=9200, Admin=9100. On this dev machine, admin port is configured as 9100.
 
-**Config keys**: `wsPort`, `adminPort`, `detachTimeout`, `scrollbackSize`, `tlsCert`, `tlsKey`, `logLevel`, `maxSessionsPerToken` (default 50, 0 = unlimited), `bindAll` (default `true` — WebSocket server binds `0.0.0.0` and accepts connections from any interface. Set `false` to restrict to `127.0.0.1`. When `true` without TLS, startup logs a warning because tokens travel in the clear). `serverName` (optional; the relay's display name sent in `auth_success`/`pair_success` and shown by `claude-relay status`; sanitised like a pairing label — control characters stripped, 60 scalars; default is the host name without `.local`; **read once at startup**, so `config set serverName` needs a restart). **Push (all off/nil by default):** `pushEnabled`, `pushNotifyOnFinished` (server-wide default; per-device pref overrides), `apnsKeyPath`/`apnsKeyId`/`apnsTeamId`/`apnsBundleId`/`apnsUseSandbox`, `fcmServiceAccountPath`/`fcmProjectId`. See "Push Notifications" above.
+**Config keys**: `wsPort`, `adminPort`, `detachTimeout`, `scrollbackSize`, `tlsCert`, `tlsKey`, `logLevel`, `maxSessionsPerToken` (default 50, 0 = unlimited), `bindAll` (default `true` — WebSocket server binds `0.0.0.0` and accepts connections from any interface. Set `false` to restrict to `127.0.0.1`. When `true` without TLS, startup logs a warning because tokens travel in the clear). `serverName` (optional; the relay's display name sent in `auth_success`/`pair_success` and shown by `coderelay status`; sanitised like a pairing label — control characters stripped, 60 scalars; default is the macOS computer name, else the kernel host name, without `.local`/`.localdomain`; **read once at startup**, so `config set serverName` needs a restart). **Push (all off/nil by default):** `pushEnabled`, `pushNotifyOnFinished` (server-wide default; per-device pref overrides), `apnsKeyPath`/`apnsKeyId`/`apnsTeamId`/`apnsBundleId`/`apnsUseSandbox`, `fcmServiceAccountPath`/`fcmProjectId`. See "Push Notifications" above.
 
 App-side (not in `config.json`, stored via `@AppStorage`): `terminalScrollbackLines` (per-app, default 5000, max 25000). The server's `RingBuffer` still replays anything that falls off this edge on reattach. `terminalBufferSize` (bytes, default 500,000, slider range 100,000–2,000,000) is the per-session server-side `RingBuffer` size requested at session creation via `session_create`'s `scrollbackBytes`; it is sent only after the user has moved the slider at least once (a sibling `hasCustomTerminalBufferSize` flag, or the Kotlin clients' key-presence equivalent) — until then the client omits the field so a relay configured with a bigger `scrollbackSize` keeps benefiting from it automatically (see "Accepted trade-off" in the scrollback-buffer design doc).
 
@@ -498,7 +500,7 @@ App-side (not in `config.json`, stored via `@AppStorage`): `terminalScrollbackLi
 
 The other F11 half is Clipboard Bridging (OSC 52), above.
 
-`claude-relay setup` mints a **single-use pairing code** (8 chars Crockford
+`coderelay setup` mints a **single-use pairing code** (8 chars Crockford
 Base32 = 40 bits, 5-minute TTL) via `POST /pair/create` on the localhost-only
 admin API, and renders it as a terminal QR encoding
 `coderelay://pair?host=&port=&tls=&code=`.
@@ -540,10 +542,8 @@ received, so there is exactly one path to an authenticated connection.
 ### Service manager awareness
 
 Two launchd managers can own the server: `sh.brew.coderelay` (from
-`brew services`; `sh.brew.clauderelay` and legacy `homebrew.mxcl.clauderelay`,
-from before the formula rename, also recognised — the nudges name whichever
-formula's plist is installed) and
-`com.claude.relay` (from `claude-relay load`). They must never both exist — both
+`brew services`; `homebrew.mxcl.coderelay` on an old Homebrew) and
+`com.coderelay.server` (from `coderelay load`). They must never both exist — both
 would bind `wsPort`. `ServiceManagerDetector` resolves the owner and every
 service command nudges with the correct command instead of driving the wrong
 label; `load` refuses to create a second manager unless `--force` is passed.
@@ -551,7 +551,7 @@ Only `status`/`health` go through the admin HTTP API; the other service commands
 drive a launchd label, so they need the detector to pick the right one.
 
 On **Linux** the equivalent is `SystemdUnitDetector`: one unit name
-(`claude-relay.service`) with up to two files — packaged
+(`coderelay.service`) with up to two files — packaged
 (`/usr/lib/systemd/user/`) and CLI-written (`~/.config/systemd/user/`). Both
 existing is *not* a hazard, because systemd's search path makes the user unit
 shadow the packaged one, so only one process ever binds the port; the detector
@@ -580,7 +580,7 @@ The macOS-only surfaces and their Linux replacements (full table in
   `WireRequestReplyTests`).
 - **Caveat**: `FileManager.homeDirectoryForCurrentUser` reads the passwd
   database on Linux, not `$HOME` — so a unit's `Environment=HOME=` does not
-  redirect `~/.claude-relay`. Desirable here (the service always uses the real
+  redirect `~/.coderelay`. Desirable here (the service always uses the real
   user home), but do not rely on `$HOME` to relocate config in a test.
 
 <!-- code-review-graph MCP tools -->

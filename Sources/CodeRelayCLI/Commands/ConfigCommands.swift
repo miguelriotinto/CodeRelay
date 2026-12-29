@@ -155,7 +155,7 @@ struct ConfigSetCommand: AsyncParsableCommand {
     /// writes *are* live.
     static func restartHint(forKey key: String) -> String? {
         guard key == "serverName" else { return nil }
-        return "Note: serverName is read at startup — run 'claude-relay restart' to apply."
+        return "Note: serverName is read at startup — run 'coderelay restart' to apply."
     }
 
 }

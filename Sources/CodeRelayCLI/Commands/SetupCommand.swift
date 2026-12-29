@@ -2,7 +2,7 @@ import ArgumentParser
 import Foundation
 import CodeRelayKit
 
-/// Pure presentation for `claude-relay setup`, split out so the output is
+/// Pure presentation for `coderelay setup`, split out so the output is
 /// testable without booting a server or touching launchd.
 struct SetupPresenter {
 
@@ -38,14 +38,14 @@ struct SetupPresenter {
 
         let remaining = expiresAt.timeIntervalSince(now)
         if remaining <= 0 {
-            out += "  this code has expired — run `claude-relay setup` again\n"
+            out += "  this code has expired — run `coderelay setup` again\n"
         } else {
             let minutes = Int(remaining) / 60
             let seconds = Int(remaining) % 60
             out += String(format: "  expires in %d:%02d\n", minutes, seconds)
         }
 
-        out += "\nOptional: claude-relay hook install    (authoritative Claude Code state)\n"
+        out += "\nOptional: coderelay hook install    (authoritative Claude Code state)\n"
         return out
     }
 }
@@ -76,7 +76,7 @@ struct SetupCommand: AsyncParsableCommand {
             // Give the server a moment to bind before minting.
             try await Task.sleep(for: .seconds(1))
             guard await client.isServiceRunning() else {
-                CLIOutput.error("The service did not come up. Check: claude-relay logs show")
+                CLIOutput.error("The service did not come up. Check: coderelay logs show")
                 throw ExitCode.failure
             }
         }
@@ -121,7 +121,7 @@ struct SetupCommand: AsyncParsableCommand {
             The only reachable address (\(candidate.host)) needs TLS, but the server has none configured.
             Apple's ATS blocks plaintext ws:// to this address, so a pairing code would not connect.
             Configure TLS first:
-              claude-relay config set tlsCert <path> tlsKey <path>
+              coderelay config set tlsCert <path> tlsKey <path>
             """)
             throw ExitCode.failure
         }

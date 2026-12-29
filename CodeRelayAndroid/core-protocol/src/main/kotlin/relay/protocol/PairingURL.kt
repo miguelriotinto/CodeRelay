@@ -7,7 +7,7 @@ import java.net.URLDecoder
  * Kotlin mirror of Swift PairingURL. Pure JVM — no android.net.Uri.
  *
  * The `coderelay://pair?host=&port=&tls=&code=` deep link produced by
- * `claude-relay setup` and consumed by the apps.
+ * `coderelay setup` and consumed by the apps.
  *
  * Parsing and validation live here, in the shared protocol module, so the
  * server-side producer and all three clients agree on exactly what a valid
@@ -25,8 +25,7 @@ data class PairingURL(
 
     companion object {
         /**
-         * The URL scheme, renamed from `clauderelay` with the CodeRelay →
-         * CodeRelay rebrand. Hard cutover — server and clients update together.
+         * The URL scheme. Server and clients must agree on it.
          */
         const val SCHEME = "coderelay"
         const val HOST = "pair"

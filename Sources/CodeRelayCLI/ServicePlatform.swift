@@ -3,9 +3,9 @@ import Foundation
 /// What `setup` should do to get the service running, decided by the platform
 /// from which manager (if any) owns it.
 enum SetupStartPlan: Equatable {
-    /// Drive the existing installation with `claude-relay start`.
+    /// Drive the existing installation with `coderelay start`.
     case start(progress: String)
-    /// Nothing is installed: run `claude-relay load`.
+    /// Nothing is installed: run `coderelay load`.
     case load(progress: String)
     /// Another manager owns it: run this shell command instead.
     case shell(command: String, progress: String)
@@ -45,7 +45,7 @@ protocol ServicePlatform {
 
     func setupStartPlan() -> SetupStartPlan
 
-    /// Where `load` looks for `claude-relay-server` after the CLI's own
+    /// Where `load` looks for `coderelay-server` after the CLI's own
     /// directory, and the path it falls back to when none exists.
     var serverBinaryCandidates: [String] { get }
     var serverBinaryFallback: String { get }
@@ -68,7 +68,7 @@ extension ServicePlatform {
     func findServerBinary() -> String {
         let cliPath = CommandLine.arguments[0]
         let cliDir = URL(fileURLWithPath: cliPath).deletingLastPathComponent().path
-        let siblingCandidate = cliDir + "/claude-relay-server"
+        let siblingCandidate = cliDir + "/coderelay-server"
         if FileManager.default.isExecutableFile(atPath: siblingCandidate) {
             return siblingCandidate
         }

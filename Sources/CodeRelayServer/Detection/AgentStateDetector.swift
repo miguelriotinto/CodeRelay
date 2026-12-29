@@ -112,7 +112,7 @@ final class AgentStateDetector {
     // MARK: - Bundled manifest loading
 
     /// Load the bundled JSON manifests from the target's resource bundle, then
-    /// overlay any user override in `~/.claude-relay/agents/<id>.json`. The set
+    /// overlay any user override in `~/.coderelay/agents/<id>.json`. The set
     /// of ids is derived from `CodingAgent.all` so registering a new agent (and
     /// shipping its `<id>.json`) is all that's needed — no second list to edit.
     /// An agent without a bundled manifest is simply skipped (no error): it is
@@ -135,7 +135,7 @@ final class AgentStateDetector {
 
         // User overrides shadow bundled manifests by agent id.
         let overrideDir = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".claude-relay/agents", isDirectory: true)
+            .appendingPathComponent(".coderelay/agents", isDirectory: true)
         if let entries = try? FileManager.default.contentsOfDirectory(at: overrideDir, includingPropertiesForKeys: nil) {
             for url in entries where url.pathExtension == "json" {
                 guard let data = try? Data(contentsOf: url),

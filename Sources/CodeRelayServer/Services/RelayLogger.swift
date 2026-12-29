@@ -41,7 +41,7 @@ public enum RelayLogLevel: String, Sendable {
 ///
 /// Sinks: stderr and the in-memory `LogStore` everywhere, plus `os.Logger` on
 /// Darwin. On Linux stderr is the system sink — a systemd user service's
-/// stderr is captured by journald, so `journalctl --user -u claude-relay` is
+/// stderr is captured by journald, so `journalctl --user -u coderelay` is
 /// the `log stream` equivalent and no second backend is needed.
 ///
 /// Security: This logger must NEVER emit tokens, secrets, or raw terminal I/O.

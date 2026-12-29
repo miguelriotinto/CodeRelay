@@ -3,7 +3,7 @@ import Foundation
 /// A relay's self-identification (multi-server spec §5.2, §6).
 ///
 /// `id` is minted once per server install and persisted by the server
-/// (`~/.claude-relay/instance.json`), so it survives restarts, host renames and
+/// (`~/.coderelay/instance.json`), so it survives restarts, host renames and
 /// port changes. `name` is the operator-facing label: the `serverName` config
 /// key when set, else the host name. Clients use `id` only to route push deep
 /// links and to detect two bookmarks pointing at one relay — never as the key

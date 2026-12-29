@@ -91,18 +91,18 @@ final class RelayConfigTests: XCTestCase {
 
     func testConfigDirectoryPath() {
         let path = RelayConfig.configDirectory.path
-        XCTAssertTrue(path.hasSuffix(".claude-relay"), "Config directory should end with .claude-relay, got: \(path)")
+        XCTAssertTrue(path.hasSuffix(".coderelay"), "Config directory should end with .coderelay, got: \(path)")
     }
 
     func testConfigFilePath() {
         let path = RelayConfig.configFile.path
-        XCTAssertTrue(path.contains(".claude-relay"), "Config file should be inside .claude-relay directory")
+        XCTAssertTrue(path.contains(".coderelay"), "Config file should be inside .coderelay directory")
         XCTAssertTrue(path.hasSuffix("config.json"), "Config file should be config.json")
     }
 
     func testTokensFilePath() {
         let path = RelayConfig.tokensFile.path
-        XCTAssertTrue(path.contains(".claude-relay"), "Tokens file should be inside .claude-relay directory")
+        XCTAssertTrue(path.contains(".coderelay"), "Tokens file should be inside .coderelay directory")
         XCTAssertTrue(path.hasSuffix("tokens.json"), "Tokens file should be tokens.json")
     }
 

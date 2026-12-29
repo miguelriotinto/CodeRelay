@@ -2,7 +2,7 @@
 import XCTest
 @testable import CodeRelayCLI
 
-/// The unit `claude-relay load` writes, and the package template derived from it.
+/// The unit `coderelay load` writes, and the package template derived from it.
 final class SystemdUnitFileTests: XCTestCase {
 
     private func directives(_ unit: String) -> [String: String] {
@@ -15,9 +15,9 @@ final class SystemdUnitFileTests: XCTestCase {
     }
 
     func testUnitRunsTheGivenBinaryFromHomeAndRestartsOnFailure() {
-        let unit = SystemdService.unitFile(serverBinary: "/usr/local/bin/claude-relay-server")
+        let unit = SystemdService.unitFile(serverBinary: "/usr/local/bin/coderelay-server")
         let d = directives(unit)
-        XCTAssertEqual(d["ExecStart"], "/usr/local/bin/claude-relay-server")
+        XCTAssertEqual(d["ExecStart"], "/usr/local/bin/coderelay-server")
         XCTAssertEqual(d["WorkingDirectory"], "%h")
         XCTAssertEqual(d["Restart"], "always", "KeepAlive")
         XCTAssertEqual(d["RestartSec"], "5")
@@ -38,7 +38,7 @@ final class SystemdUnitFileTests: XCTestCase {
 
     func testUnitMentionsHowToReadLogsAndKeepRunningHeadless() {
         let unit = SystemdService.unitFile(serverBinary: "/x")
-        XCTAssertTrue(unit.contains("journalctl --user -u claude-relay.service"))
+        XCTAssertTrue(unit.contains("journalctl --user -u coderelay.service"))
         XCTAssertTrue(unit.contains("loginctl enable-linger"))
     }
 
@@ -72,9 +72,9 @@ final class SystemdUnitFileTests: XCTestCase {
         let service = SystemdService(detector: SystemdUnitDetector(
             packagedUnitExists: false, userUnitExists: false, userUnitWrittenByCLI: false))
         XCTAssertEqual(service.serverBinaryCandidates.prefix(2),
-                       ["/usr/bin/claude-relay-server", "/usr/local/bin/claude-relay-server"])
-        XCTAssertTrue(service.serverBinaryCandidates[2].hasSuffix("/.claude-relay/bin/claude-relay-server"))
-        XCTAssertEqual(service.serverBinaryFallback, "/usr/bin/claude-relay-server")
+                       ["/usr/bin/coderelay-server", "/usr/local/bin/coderelay-server"])
+        XCTAssertTrue(service.serverBinaryCandidates[2].hasSuffix("/.coderelay/bin/coderelay-server"))
+        XCTAssertEqual(service.serverBinaryFallback, "/usr/bin/coderelay-server")
     }
 }
 #endif

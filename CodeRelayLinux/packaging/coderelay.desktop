@@ -3,7 +3,7 @@ Type=Application
 Name=Code[Relay]
 GenericName=Remote Terminal Relay
 Comment=Attach to coding-agent terminal sessions on a remote machine
-Exec=coderelay %u
+Exec=coderelay-app %u
 Icon=coderelay
 Terminal=false
 Categories=Development;
@@ -24,7 +24,7 @@ StartupWMClass=relay-app-CodeRelay
 StartupNotify=true
 
 # Registers the coderelay:// scheme so `coderelay://session/<uuid>` deep
-# links and pairing URLs from `claude-relay setup` open in the app. The shared
+# links and pairing URLs from `coderelay setup` open in the app. The shared
 # DeepLinks parser handles both forms.
 MimeType=x-scheme-handler/coderelay;
 
@@ -32,4 +32,4 @@ Actions=NewSession;
 
 [Desktop Action NewSession]
 Name=New Session
-Exec=coderelay --new-session
+Exec=coderelay-app --new-session

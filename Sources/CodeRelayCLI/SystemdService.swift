@@ -18,7 +18,7 @@ struct SystemdService: ServicePlatform {
     }
 
     /// The unit `load` writes. `serverBinary` is absolute. Also the template the
-    /// package ships, with `/usr/bin/claude-relay-server` and no CLI marker.
+    /// package ships, with `/usr/bin/coderelay-server` and no CLI marker.
     static func unitFile(serverBinary: String, marker: String? = SystemdUnitDetector.cliMarker) -> String {
         var header = "# CodeRelay terminal relay server — systemd user unit.\n"
         if let marker { header += marker + "\n" }
@@ -52,7 +52,7 @@ struct SystemdService: ServicePlatform {
 
     func load(serverBinary: String) throws -> [String] {
         let fm = FileManager.default
-        try fm.createDirectory(atPath: "\(fm.homeDirectoryForCurrentUser.path)/.claude-relay",
+        try fm.createDirectory(atPath: "\(fm.homeDirectoryForCurrentUser.path)/.coderelay",
                                withIntermediateDirectories: true)
 
         switch detector.owner {
@@ -93,7 +93,7 @@ struct SystemdService: ServicePlatform {
             try systemctl(["daemon-reload"])
             return []
         case .user:
-            return ["Left \(SystemdUnitDetector.userUnitPath) in place — it was not written by claude-relay load."]
+            return ["Left \(SystemdUnitDetector.userUnitPath) in place — it was not written by coderelay load."]
         case .packaged:
             return ["The unit file belongs to the package and was left in place: \(SystemdUnitDetector.packagedUnitPath)"]
         case .none:
@@ -145,13 +145,13 @@ struct SystemdService: ServicePlatform {
 
     var serverBinaryCandidates: [String] {
         [
-            "/usr/bin/claude-relay-server",
-            "/usr/local/bin/claude-relay-server",
-            FileManager.default.homeDirectoryForCurrentUser.path + "/.claude-relay/bin/claude-relay-server",
+            "/usr/bin/coderelay-server",
+            "/usr/local/bin/coderelay-server",
+            FileManager.default.homeDirectoryForCurrentUser.path + "/.coderelay/bin/coderelay-server",
         ]
     }
 
-    var serverBinaryFallback: String { "/usr/bin/claude-relay-server" }
+    var serverBinaryFallback: String { "/usr/bin/coderelay-server" }
 
     private func systemctl(_ arguments: [String]) throws {
         try runServiceManager("/usr/bin/systemctl", ["--user"] + arguments)

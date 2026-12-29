@@ -1,10 +1,77 @@
 # Changelog
 
-All notable changes to ClaudeRelay are documented in this file.
+All notable changes to CodeRelay are documented in this file.
 
 The server/CLI, iOS app, and macOS app are versioned independently. Server/CLI uses 0.x.y; iOS uses X.Y.Z; macOS starts at 0.1.0.
 
 ## [Unreleased]
+
+### Everything on the host is now named `coderelay`
+
+The server and CLI drop the old product name completely. This is a hard
+cut: there are no aliases and nothing migrates by itself.
+
+| Before | Now |
+|---|---|
+| `claude-relay` (CLI) | `coderelay` |
+| `claude-relay-server` | `coderelay-server` |
+| `~/.claude-relay/` | `~/.coderelay/` |
+| launchd label `com.claude.relay` | `com.coderelay.server` |
+| systemd unit `claude-relay.service` | `coderelay.service` |
+| `CLAUDE_RELAY_SESSION_ID`, `CLAUDE_RELAY_ADMIN_PORT` | `CODERELAY_SESSION_ID`, `CODERELAY_ADMIN_PORT` |
+| `claude-relay-state-hook.sh` | `coderelay-state-hook.sh` |
+| Homebrew logs `var/log/claude-relay/` | `var/log/coderelay/` |
+| `claude-relay-vX.Y.Z-linux-x86_64.tar.gz` | `coderelay-server-vX.Y.Z-linux-x86_64.tar.gz` |
+| Arch desktop client launcher `/usr/bin/coderelay` | `/usr/bin/coderelay-app` (the CLI owns `coderelay`) |
+
+Also removed: session links with the `clauderelay://` scheme, and the CLI's
+recognition of a Homebrew service still registered as `clauderelay`.
+
+**Move the config directory before starting the new server.** A server that
+starts without `~/.coderelay` creates an empty one: no tokens, a new server
+id, every device unpaired. Run these from a terminal the relay does not host.
+
+If the Claude Code state hook is installed, remove it first with the old CLI
+(`claude-relay hook uninstall`); otherwise delete the
+`claude-relay-state-hook.sh` entries from `~/.claude/settings.json` by hand.
+Reinstall afterwards with `coderelay hook install`.
+
+Homebrew:
+
+```bash
+brew services stop coderelay 2>/dev/null
+for l in sh.brew.clauderelay homebrew.mxcl.clauderelay; do   # a service from before the formula rename
+  launchctl bootout "gui/$(id -u)/$l" 2>/dev/null; rm -f ~/Library/LaunchAgents/$l.plist
+done
+mv ~/.claude-relay ~/.coderelay
+brew update && brew upgrade coderelay
+brew services start coderelay
+coderelay status
+```
+
+Then grant Full Disk Access to `coderelay-server` if the old binary had it.
+
+macOS, installed with `load`:
+
+```bash
+claude-relay unload
+mv ~/.claude-relay ~/.coderelay
+# install the new binaries, then:
+coderelay load
+```
+
+Linux:
+
+```bash
+systemctl --user disable --now claude-relay.service
+rm -f ~/.config/systemd/user/claude-relay.service
+mv ~/.claude-relay ~/.coderelay
+sudo pacman -U <coderelay-server-bin url> <coderelay-bin url>   # both in one transaction
+coderelay setup
+```
+
+Sessions running across the upgrade end with the old server. Update any
+keybinding or script that launches the Arch desktop client as `coderelay`.
 
 ### New app icon
 

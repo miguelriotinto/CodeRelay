@@ -13,10 +13,10 @@ import java.util.UUID
  *
  * and parsed in `CodeRelayApp.swift` / `SessionSidebarView.swift` as:
  *
- *     url.scheme == "clauderelay" && url.host == "session"
+ *     url.scheme == "coderelay" && url.host == "session"
  *       && UUID(uuidString: url.pathComponents.dropFirst().first)
  *
- * i.e. **scheme = `clauderelay`, host = `session`, single path segment = the
+ * i.e. **scheme = `coderelay`, host = `session`, single path segment = the
  * UUID**. Swift's `UUID.uuidString` is uppercase, so the QR payloads in the wild
  * are uppercase — but `UUID(uuidString:)` (and `java.util.UUID.fromString`) are
  * case-insensitive, so we parse either case and emit lowercase ourselves.
@@ -26,10 +26,6 @@ import java.util.UUID
  */
 object DeepLinks {
     /** URL scheme — must match the manifest `<data android:scheme>` and iOS. */
-    /**
-     * The URL scheme, renamed from `clauderelay` with the CodeRelay →
-     * CodeRelay rebrand. Hard cutover — server and clients update together.
-     */
     const val SCHEME = "coderelay"
 
     /** Host component — the iOS `url.host`. */
@@ -71,8 +67,8 @@ object DeepLinks {
     /**
      * Parse a session link including its optional `?server=<instanceId>` hint
      * (multi-server spec §10) — what push taps and QR codes route through the
-     * hub with. Thin delegate to [relay.protocol.SessionDeepLink.parse], which
-     * also accepts the pre-rename `clauderelay` scheme like the Apple apps.
+     * hub with. Thin delegate to [relay.protocol.SessionDeepLink.parse], the
+     * same parser the Apple apps mirror.
      */
     fun parseSessionLink(uri: String): relay.protocol.SessionDeepLink? =
         relay.protocol.SessionDeepLink.parse(uri)

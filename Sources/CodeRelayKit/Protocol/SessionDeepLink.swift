@@ -5,11 +5,9 @@ import Foundation
 /// (multi-server spec §10). `server` is the relay's persisted instance id
 /// (`ServerIdentity.id`); it is optional because v2 relays and hand-typed
 /// links omit it, and a malformed value is ignored rather than failing the
-/// whole link. The pre-rename `clauderelay` scheme is still accepted so QR
-/// codes printed by old builds keep scanning.
+/// whole link.
 public struct SessionDeepLink: Equatable, Sendable {
     public static let scheme = "coderelay"
-    public static let legacyScheme = "clauderelay"
     public static let host = "session"
     public static let serverQueryItem = "server"
 
@@ -22,8 +20,7 @@ public struct SessionDeepLink: Equatable, Sendable {
     }
 
     public init?(url: URL) {
-        guard let scheme = url.scheme?.lowercased(),
-              scheme == Self.scheme || scheme == Self.legacyScheme,
+        guard url.scheme?.lowercased() == Self.scheme,
               url.host?.lowercased() == Self.host,
               let first = url.pathComponents.dropFirst().first,
               let sessionId = UUID(uuidString: first) else {

@@ -2,11 +2,11 @@
 import Foundation
 
 /// launchd, driven through `launchctl` and a LaunchAgent plist — the macOS
-/// `ServicePlatform`. Ownership questions (Homebrew vs `claude-relay load`)
+/// `ServicePlatform`. Ownership questions (Homebrew vs `coderelay load`)
 /// are answered by `ServiceManagerDetector`.
 struct LaunchdService: ServicePlatform {
 
-    static let serviceLabel = "com.claude.relay"
+    static let serviceLabel = "com.coderelay.server"
 
     private let detector: ServiceManagerDetector
 
@@ -24,7 +24,7 @@ struct LaunchdService: ServicePlatform {
     }
 
     func load(serverBinary: String) throws -> [String] {
-        let relayDir = "\(homeDir)/.claude-relay"
+        let relayDir = "\(homeDir)/.coderelay"
 
         // Ensure directories exist
         let fm = FileManager.default
@@ -103,7 +103,7 @@ struct LaunchdService: ServicePlatform {
     var managerDescription: String {
         switch detector.owner {
         case .homebrew:    return "Homebrew services"
-        case .launchAgent: return "claude-relay (launchd agent)"
+        case .launchAgent: return "coderelay (launchd agent)"
         case .both:        return "WARNING — two managers installed"
         case .none:        return "no launchd agent installed"
         }
@@ -147,13 +147,13 @@ struct LaunchdService: ServicePlatform {
     // Search order after the CLI's sibling: Homebrew prefix, standard paths, user home
     var serverBinaryCandidates: [String] {
         [
-            "/opt/homebrew/bin/claude-relay-server",
-            "/usr/local/bin/claude-relay-server",
-            homeDir + "/.claude-relay/bin/claude-relay-server",
+            "/opt/homebrew/bin/coderelay-server",
+            "/usr/local/bin/coderelay-server",
+            homeDir + "/.coderelay/bin/coderelay-server",
         ]
     }
 
-    var serverBinaryFallback: String { "/usr/local/bin/claude-relay-server" }
+    var serverBinaryFallback: String { "/usr/local/bin/coderelay-server" }
 
     private func runLaunchctl(_ arguments: [String]) throws {
         do {

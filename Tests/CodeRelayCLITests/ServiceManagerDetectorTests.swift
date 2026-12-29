@@ -3,7 +3,7 @@ import XCTest
 
 final class ServiceManagerDetectorTests: XCTestCase {
 
-    private func detector(brew: Bool, agent: Bool, binary: String = "/opt/homebrew/bin/claude-relay")
+    private func detector(brew: Bool, agent: Bool, binary: String = "/opt/homebrew/bin/coderelay")
         -> ServiceManagerDetector {
         ServiceManagerDetector(homebrewPlistExists: brew, launchAgentPlistExists: agent, binaryPath: binary)
     }
@@ -29,15 +29,15 @@ final class ServiceManagerDetectorTests: XCTestCase {
     // MARK: - Installer hint
 
     func testInstalledViaHomebrewForAppleSiliconPrefix() {
-        XCTAssertTrue(detector(brew: false, agent: false, binary: "/opt/homebrew/bin/claude-relay").installedViaHomebrew)
+        XCTAssertTrue(detector(brew: false, agent: false, binary: "/opt/homebrew/bin/coderelay").installedViaHomebrew)
     }
 
     func testInstalledViaHomebrewForIntelPrefix() {
-        XCTAssertTrue(detector(brew: false, agent: false, binary: "/usr/local/bin/claude-relay").installedViaHomebrew)
+        XCTAssertTrue(detector(brew: false, agent: false, binary: "/usr/local/bin/coderelay").installedViaHomebrew)
     }
 
     func testLocalBuildIsNotHomebrew() {
-        XCTAssertFalse(detector(brew: false, agent: false, binary: "/Users/me/CodeRelay/.build/debug/claude-relay").installedViaHomebrew)
+        XCTAssertFalse(detector(brew: false, agent: false, binary: "/Users/me/CodeRelay/.build/debug/coderelay").installedViaHomebrew)
     }
 
     // MARK: - Correct command per owner
@@ -51,9 +51,9 @@ final class ServiceManagerDetectorTests: XCTestCase {
 
     func testLaunchAgentOwnerYieldsCLICommands() {
         let d = detector(brew: false, agent: true)
-        XCTAssertEqual(d.startCommand(), "claude-relay start")
-        XCTAssertEqual(d.stopCommand(), "claude-relay stop")
-        XCTAssertEqual(d.restartCommand(), "claude-relay restart")
+        XCTAssertEqual(d.startCommand(), "coderelay start")
+        XCTAssertEqual(d.stopCommand(), "coderelay stop")
+        XCTAssertEqual(d.restartCommand(), "coderelay restart")
     }
 
     // MARK: - Nudges
@@ -100,9 +100,9 @@ final class ServiceManagerDetectorTests: XCTestCase {
     }
 
     func testStartOnFreshMachineNudgesTowardSetup() {
-        let nudge = detector(brew: false, agent: false, binary: "/Users/me/CodeRelay/.build/debug/claude-relay").nudge(for: .start)
+        let nudge = detector(brew: false, agent: false, binary: "/Users/me/CodeRelay/.build/debug/coderelay").nudge(for: .start)
         XCTAssertNotNil(nudge)
-        XCTAssertTrue(nudge!.contains("claude-relay setup"), nudge!)
+        XCTAssertTrue(nudge!.contains("coderelay setup"), nudge!)
     }
 
     // MARK: - Homebrew label compatibility (sh.brew. and legacy homebrew.mxcl.)
@@ -111,33 +111,33 @@ final class ServiceManagerDetectorTests: XCTestCase {
         // The current Homebrew label prefix is sh.brew.
         let d = ServiceManagerDetector(
             homebrewPlistExists: true,
-            homebrewPlistName: "sh.brew.clauderelay.plist",
+            homebrewPlistName: "sh.brew.coderelay.plist",
             launchAgentPlistExists: false,
-            binaryPath: "/opt/homebrew/bin/claude-relay"
+            binaryPath: "/opt/homebrew/bin/coderelay"
         )
         XCTAssertEqual(d.owner, .homebrew)
-        XCTAssertEqual(d.startCommand(), "brew services start clauderelay")
+        XCTAssertEqual(d.startCommand(), "brew services start coderelay")
     }
 
     func testLegacyHomebrewLabelIsStillRecognised() {
         // Older Homebrew installs may still have homebrew.mxcl. labels.
         let d = ServiceManagerDetector(
             homebrewPlistExists: true,
-            homebrewPlistName: "homebrew.mxcl.clauderelay.plist",
+            homebrewPlistName: "homebrew.mxcl.coderelay.plist",
             launchAgentPlistExists: false,
-            binaryPath: "/opt/homebrew/bin/claude-relay"
+            binaryPath: "/opt/homebrew/bin/coderelay"
         )
         XCTAssertEqual(d.owner, .homebrew)
-        XCTAssertEqual(d.startCommand(), "brew services start clauderelay")
+        XCTAssertEqual(d.startCommand(), "brew services start coderelay")
     }
 
     func testCurrentHomebrewPlusAgentIsBoth() {
         // Current Homebrew label + CLI agent = two-manager hazard.
         let d = ServiceManagerDetector(
             homebrewPlistExists: true,
-            homebrewPlistName: "sh.brew.clauderelay.plist",
+            homebrewPlistName: "sh.brew.coderelay.plist",
             launchAgentPlistExists: true,
-            binaryPath: "/opt/homebrew/bin/claude-relay"
+            binaryPath: "/opt/homebrew/bin/coderelay"
         )
         XCTAssertEqual(d.owner, .both)
     }
@@ -146,18 +146,18 @@ final class ServiceManagerDetectorTests: XCTestCase {
         // Legacy Homebrew label + CLI agent = two-manager hazard.
         let d = ServiceManagerDetector(
             homebrewPlistExists: true,
-            homebrewPlistName: "homebrew.mxcl.clauderelay.plist",
+            homebrewPlistName: "homebrew.mxcl.coderelay.plist",
             launchAgentPlistExists: true,
-            binaryPath: "/opt/homebrew/bin/claude-relay"
+            binaryPath: "/opt/homebrew/bin/coderelay"
         )
         XCTAssertEqual(d.owner, .both)
     }
 
-    // MARK: - Formula rename (clauderelay → coderelay)
+    // MARK: - Formula name
 
     func testRenamedFormulaLabelIsRecognisedFirst() {
         XCTAssertEqual(ServiceManagerDetector.homebrewPlistNames.first, "sh.brew.coderelay.plist")
-        XCTAssertTrue(ServiceManagerDetector.homebrewPlistNames.contains("sh.brew.clauderelay.plist"))
+        XCTAssertEqual(ServiceManagerDetector.homebrewPlistNames.last, "homebrew.mxcl.coderelay.plist")
     }
 
     func testRenamedFormulaLabelYieldsCoderelayCommands() {
@@ -165,24 +165,11 @@ final class ServiceManagerDetectorTests: XCTestCase {
             homebrewPlistExists: true,
             homebrewPlistName: "sh.brew.coderelay.plist",
             launchAgentPlistExists: false,
-            binaryPath: "/opt/homebrew/bin/claude-relay"
+            binaryPath: "/opt/homebrew/bin/coderelay"
         )
         XCTAssertEqual(d.owner, .homebrew)
         XCTAssertEqual(d.restartCommand(), "brew services restart coderelay")
         XCTAssertTrue(d.nudge(for: .stop)!.contains("brew services stop coderelay"))
-    }
-
-    func testUnmigratedFormulaLabelKeepsItsOwnName() {
-        // A Mac that has not upgraded since the rename still runs the service
-        // under the old formula; `brew services … coderelay` would not find it.
-        let d = ServiceManagerDetector(
-            homebrewPlistExists: true,
-            homebrewPlistName: "sh.brew.clauderelay.plist",
-            launchAgentPlistExists: false,
-            binaryPath: "/opt/homebrew/bin/claude-relay"
-        )
-        XCTAssertTrue(d.nudge(for: .restart)!.contains("brew services restart clauderelay"))
-        XCTAssertFalse(d.nudge(for: .restart)!.contains("coderelay"))
     }
 
     func testFreshHomebrewMachineIsPointedAtTheNewFormula() {

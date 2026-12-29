@@ -45,7 +45,7 @@ exactly where you were.
 - **One sidebar, every machine.** Pair up to eight relays — the studio Mac, the
   Linux build box, the laptop — and their sessions sit side by side, grouped by
   server and by git repository, with a badge for whatever needs attention.
-- **Pairing in seconds.** `claude-relay setup` prints a QR code; scan it with
+- **Pairing in seconds.** `coderelay setup` prints a QR code; scan it with
   the app and you are in. The code is single-use and expires in five minutes;
   each device gets its own token that you can revoke on its own.
 - **A terminal that feels native everywhere.** SwiftTerm on Apple platforms,
@@ -94,10 +94,10 @@ exactly where you were.
 ```bash
 # 1. On the machine that runs your agents
 brew install miguelriotinto/coderelay/coderelay
-claude-relay setup                 # starts the relay and prints a pairing QR
+coderelay setup                 # starts the relay and prints a pairing QR
 
 # 2. Optional: let Claude Code report its own state (working / waiting)
-claude-relay hook install
+coderelay hook install
 ```
 
 **3.** Open Code[Relay] on your phone, tap **Pair**, scan the QR — and start a
@@ -117,7 +117,7 @@ flowchart LR
     pty1["zsh · claude"]
     pty2["zsh · swift test"]
     pty3["zsh · vim"]
-    relay["claude-relay-server<br/>sessions · scrollback · agent state"]
+    relay["coderelay-server<br/>sessions · scrollback · agent state"]
     pty1 --- relay
     pty2 --- relay
     pty3 --- relay
@@ -129,14 +129,14 @@ flowchart LR
   relay -. "push: finished / needs input" .-> apns["APNs · FCM"]
 ```
 
-The relay (`claude-relay-server`, Swift + SwiftNIO) owns the PTYs. Each session
+The relay (`coderelay-server`, Swift + SwiftNIO) owns the PTYs. Each session
 keeps a scrollback ring buffer, so any client can attach, detach and reattach;
 on attach the server resizes the PTY to the client's grid, replays the buffer,
 then streams live output. It answers terminal queries itself (so no reply ever
 arrives a network round-trip late as stray typed text), watches each session's
 output to tell a working agent from a waiting one, and — if you enable it —
 sends a coalesced push per repository when an agent finishes or needs you.
-`claude-relay` is the CLI for setup, tokens, sessions, config and logs, talking
+`coderelay` is the CLI for setup, tokens, sessions, config and logs, talking
 to a localhost-only admin API.
 
 The clients share as much as they can: the iOS and Mac apps share one Swift
@@ -182,22 +182,22 @@ Install the prebuilt package (statically linked; depends only on `curl`, with
 ```bash
 # the package is attached to every release
 sudo pacman -U https://github.com/miguelriotinto/CodeRelay/releases/download/vX.Y.Z/coderelay-server-bin-X.Y.Z-1-x86_64.pkg.tar.zst
-claude-relay setup                 # starts the service, prints a pairing QR
+coderelay setup                 # starts the service, prints a pairing QR
 ```
 
 Every [release](https://github.com/miguelriotinto/CodeRelay/releases) has a
 **Linux server + CLI** section (the `coderelay-server-bin` package, or
-`claude-relay-vX.Y.Z-linux-x86_64.tar.gz` for other distros), a **Linux client**
+`coderelay-server-vX.Y.Z-linux-x86_64.tar.gz` for other distros), a **Linux client**
 section (the Compose Desktop app: `coderelay-bin-X.Y.Z-1-x86_64.pkg.tar.zst`, or
 `coderelay-vX.Y.Z-linux-x86_64.tar.gz`), and an **Android client** section with
 the APK. Upgrade by running the same `pacman -U` with the next release's URL.
 
-`setup` installs and starts `claude-relay.service` for your user and prints the
+`setup` installs and starts `coderelay.service` for your user and prints the
 pairing QR. The service runs while you are logged in; for a headless host that
 must serve with nobody logged in, run `loginctl enable-linger`. Manage it with
-the same commands as macOS — `claude-relay status | start | stop | restart |
+the same commands as macOS — `coderelay status | start | stop | restart |
 logs show` — and read the service log with
-`journalctl --user -u claude-relay -f`.
+`journalctl --user -u coderelay -f`.
 
 See [`docs/linux-server-spec.md`](docs/linux-server-spec.md) for the full design.
 
@@ -215,13 +215,13 @@ swift build -c release
 Apple client libraries are excluded from the Linux build automatically:
 
 ```bash
-swift build -c release --static-swift-stdlib --product claude-relay-server -Xlinker -lcurl
-swift build -c release --static-swift-stdlib --product claude-relay -Xlinker -lcurl
+swift build -c release --static-swift-stdlib --product coderelay-server -Xlinker -lcurl
+swift build -c release --static-swift-stdlib --product coderelay -Xlinker -lcurl
 ```
 
 Binaries will be in `.build/release/`:
-- `claude-relay` - CLI tool
-- `claude-relay-server` - Server daemon
+- `coderelay` - CLI tool
+- `coderelay-server` - Server daemon
 
 ## Setup in detail
 
@@ -229,7 +229,7 @@ Binaries will be in `.build/release/`:
 
 ```bash
 brew install miguelriotinto/coderelay/coderelay
-claude-relay setup
+coderelay setup
 ```
 
 `setup` starts the service (using whichever manager owns it — Homebrew or a
@@ -237,7 +237,7 @@ launchd agent), then prints a QR code.
 
 The QR carries a **single-use pairing code** that expires in five minutes, not
 your auth token. The app exchanges it over the WebSocket for its own per-device
-token, which shows up in `claude-relay token list` under the device's name and
+token, which shows up in `coderelay token list` under the device's name and
 can be revoked individually.
 
 Scan it from the app's server list: iOS and Android open a camera scanner. On
@@ -250,13 +250,13 @@ does fill in every field.
 > app's Add Server sheet (labelled **Auth Token** on iOS, **Token** on macOS):
 >
 > ```bash
-> claude-relay token create --label "my-device"
+> coderelay token create --label "my-device"
 > ```
 
 ### 2. Optional: authoritative agent state
 
 ```bash
-claude-relay hook install
+coderelay hook install
 ```
 
 Lets Claude Code report its lifecycle directly instead of the server inferring
@@ -265,13 +265,13 @@ state from the terminal screen. Safe to re-run; reverse with `hook uninstall`.
 ### 3. Check on it
 
 ```bash
-claude-relay status     # includes which manager owns the service
-claude-relay health
-claude-relay logs show
+coderelay status     # includes which manager owns the service
+coderelay health
+coderelay logs show
 ```
 
 > **Which service manager?** A Homebrew install is managed by `brew services`;
-> `claude-relay load` installs its own launchd agent instead. Only ever use one
+> `coderelay load` installs its own launchd agent instead. Only ever use one
 > — two managers would compete for the same port. The CLI detects which one owns
 > your service and tells you the right command if you reach for the wrong one.
 
@@ -279,56 +279,56 @@ claude-relay logs show
 
 ### Service Management
 ```bash
-claude-relay setup         # Start service + generate pairing QR code
-claude-relay hook install  # Install Claude Code state hook (optional)
-claude-relay load          # Install and start launchd service
-claude-relay unload        # Remove launchd service
-claude-relay start         # Start the service
-claude-relay stop          # Stop the service
-claude-relay restart       # Restart the service
-claude-relay status        # Check service status
-claude-relay health        # Health check
+coderelay setup         # Start service + generate pairing QR code
+coderelay hook install  # Install Claude Code state hook (optional)
+coderelay load          # Install and start launchd service
+coderelay unload        # Remove launchd service
+coderelay start         # Start the service
+coderelay stop          # Stop the service
+coderelay restart       # Restart the service
+coderelay status        # Check service status
+coderelay health        # Health check
 ```
 
 ### Token Management
 ```bash
-claude-relay token create --label "device-name"     # Create new token
-claude-relay token list                              # List all tokens
-claude-relay token delete <token-id>                 # Delete a token
-claude-relay token rotate <token-id>                 # Rotate (regenerate) a token
-claude-relay token rename <token-id> --label "new"   # Rename a token
-claude-relay token inspect <token-id>                # Show token details
+coderelay token create --label "device-name"     # Create new token
+coderelay token list                              # List all tokens
+coderelay token delete <token-id>                 # Delete a token
+coderelay token rotate <token-id>                 # Rotate (regenerate) a token
+coderelay token rename <token-id> --label "new"   # Rename a token
+coderelay token inspect <token-id>                # Show token details
 ```
 
 ### Session Management
 ```bash
-claude-relay session list                            # List active sessions
-claude-relay session inspect <session-id>            # Show session details
-claude-relay session terminate <session-id>          # Terminate a session
+coderelay session list                            # List active sessions
+coderelay session inspect <session-id>            # Show session details
+coderelay session terminate <session-id>          # Terminate a session
 ```
 
 ### Logs
 ```bash
-claude-relay logs show                               # Show recent logs
-claude-relay logs tail                               # Follow log output
+coderelay logs show                               # Show recent logs
+coderelay logs tail                               # Follow log output
 ```
 
 ### Configuration
 ```bash
-claude-relay config show                             # Show current config
-claude-relay config set wsPort 9200                  # Set WebSocket port
-claude-relay config set adminPort 9100               # Set admin API port
-claude-relay config set bindAll false                # Restrict to 127.0.0.1 (default is 0.0.0.0, all interfaces)
-claude-relay config set maxSessionsPerToken 50       # Cap sessions per token (0 = unlimited)
-claude-relay config set logLevel info                # trace/debug/info/warning/error
-claude-relay config validate                         # Sanity-check the running server's config
+coderelay config show                             # Show current config
+coderelay config set wsPort 9200                  # Set WebSocket port
+coderelay config set adminPort 9100               # Set admin API port
+coderelay config set bindAll false                # Restrict to 127.0.0.1 (default is 0.0.0.0, all interfaces)
+coderelay config set maxSessionsPerToken 50       # Cap sessions per token (0 = unlimited)
+coderelay config set logLevel info                # trace/debug/info/warning/error
+coderelay config validate                         # Sanity-check the running server's config
 ```
 
 `config set` validates keys and value ranges locally before forwarding to the admin API — unknown keys, out-of-range ports, and bad log levels are rejected immediately. `config validate` is a lighter, separate check: it reads the config back over the admin API (so the service must be running) and verifies that each port is an integer in the 1024–65535 range the admin API accepts (the same bound `config set` enforces), and that `wsPort` and `adminPort` differ. It checks ports only — a clean `validate` is not full semantic validation of the config.
 
 ## Configuration
 
-Configuration is stored at `~/.claude-relay/config.json`:
+Configuration is stored at `~/.coderelay/config.json`:
 
 ```json
 {
@@ -336,8 +336,8 @@ Configuration is stored at `~/.claude-relay/config.json`:
   "adminPort": 9100,
   "detachTimeout": 0,
   "scrollbackSize": 524288,
-  "tlsCert": "~/.claude-relay/certs/cert.pem",
-  "tlsKey": "~/.claude-relay/certs/key.pem",
+  "tlsCert": "~/.coderelay/certs/cert.pem",
+  "tlsKey": "~/.coderelay/certs/key.pem",
   "logLevel": "info",
   "maxSessionsPerToken": 50,
   "bindAll": true,
@@ -371,22 +371,22 @@ To enable TLS encryption for the WebSocket server (recommended for network acces
 
 1. **Generate a self-signed certificate** (for development/testing):
    ```bash
-   mkdir -p ~/.claude-relay/certs
+   mkdir -p ~/.coderelay/certs
    openssl req -x509 -newkey rsa:4096 \
-     -keyout ~/.claude-relay/certs/key.pem \
-     -out ~/.claude-relay/certs/cert.pem \
+     -keyout ~/.coderelay/certs/key.pem \
+     -out ~/.coderelay/certs/cert.pem \
      -days 365 -nodes -subj "/CN=localhost"
    ```
 
 2. **Update config to enable TLS**:
    ```bash
-   claude-relay config set tlsCert "~/.claude-relay/certs/cert.pem"
-   claude-relay config set tlsKey "~/.claude-relay/certs/key.pem"
+   coderelay config set tlsCert "~/.coderelay/certs/cert.pem"
+   coderelay config set tlsKey "~/.coderelay/certs/key.pem"
    ```
 
 3. **Restart the server**:
    ```bash
-   claude-relay restart
+   coderelay restart
    ```
 
 4. **iOS App**: Enable "Use TLS" toggle in the server configuration and use `wss://` URL scheme.
@@ -575,7 +575,7 @@ The Admin HTTP API (default port 9100) binds to `127.0.0.1` only. No authenticat
 | `GET` | `/config` | Get current configuration |
 | `PUT` | `/config/{key}` | Update config value (body: `{"value": ...}`) |
 | `GET` | `/logs` | Get recent logs (query: `?lines=N`, max 2000) |
-| `POST` | `/pair/create` | Mint a single-use pairing code (used by `claude-relay setup`) |
+| `POST` | `/pair/create` | Mint a single-use pairing code (used by `coderelay setup`) |
 | `POST` | `/hook/state` | Report authoritative agent lifecycle state (body: `{"sessionId": "...", "state": "..."}`) |
 
 All responses are JSON. Token creation returns `201 Created`; all other successes return `200 OK`.
@@ -606,8 +606,8 @@ If you need the service to access macOS protected folders, grant Full Disk Acces
 1. Open **System Settings** → **Privacy & Security** → **Full Disk Access**
 2. Click the **+** button
 3. Navigate to the server binary location:
-   - Homebrew: `/opt/homebrew/bin/claude-relay-server` (Apple Silicon) or `/usr/local/bin/claude-relay-server` (Intel)
-   - From source: `.build/release/claude-relay-server`
+   - Homebrew: `/opt/homebrew/bin/coderelay-server` (Apple Silicon) or `/usr/local/bin/coderelay-server` (Intel)
+   - From source: `.build/release/coderelay-server`
 4. Add the binary and toggle it on
 
 Note: This is only required if the terminal sessions need to access protected system folders.

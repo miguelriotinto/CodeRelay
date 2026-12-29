@@ -1,6 +1,6 @@
 import Foundation
 
-/// Describes a coding agent CLI that Claude Relay can detect running inside a PTY session.
+/// Describes a coding agent CLI that CodeRelay can detect running inside a PTY session.
 ///
 /// The server's foreground-process poller walks the process tree looking for
 /// process names matching any registered agent. OSC title sequences provide

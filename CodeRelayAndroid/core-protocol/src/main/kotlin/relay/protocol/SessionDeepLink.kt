@@ -5,8 +5,7 @@ import java.util.UUID
 
 /**
  * `coderelay://session/<uuid>[?server=<instanceId>]` (multi-server spec §10).
- * The legacy `clauderelay` scheme is still accepted, and a malformed `server`
- * value is ignored rather than rejecting the link. Mirrors
+ * A malformed `server` value is ignored rather than rejecting the link. Mirrors
  * `Sources/CodeRelayKit/Protocol/SessionDeepLink.swift`.
  */
 data class SessionDeepLink(val sessionId: UUID, val serverInstanceId: UUID? = null) {
@@ -19,14 +18,12 @@ data class SessionDeepLink(val sessionId: UUID, val serverInstanceId: UUID? = nu
 
     companion object {
         const val SCHEME = "coderelay"
-        const val LEGACY_SCHEME = "clauderelay"
         const val HOST = "session"
         const val SERVER_QUERY = "server"
 
         fun parse(raw: String): SessionDeepLink? {
             val uri = runCatching { URI(raw.trim()) }.getOrNull() ?: return null
-            val scheme = uri.scheme?.lowercase() ?: return null
-            if (scheme != SCHEME && scheme != LEGACY_SCHEME) return null
+            if (uri.scheme?.lowercase() != SCHEME) return null
             if (uri.host?.lowercase() != HOST) return null
             val first = uri.path.orEmpty().trim('/').substringBefore('/')
             val sessionId = runCatching { UUID.fromString(first) }.getOrNull() ?: return null

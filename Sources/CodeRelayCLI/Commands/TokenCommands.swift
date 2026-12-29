@@ -91,7 +91,7 @@ struct TokenListCommand: AsyncParsableCommand {
                 print(OutputFormatter.formatTable(headers: headers, rows: rows))
                 if rows.contains(where: { $0.last?.hasSuffix("(shared)") == true }) {
                     print("\nA shared token gives its devices one session pane: each sees the others' sessions.")
-                    print("Give each device its own token: claude-relay token create --label <device>")
+                    print("Give each device its own token: coderelay token create --label <device>")
                 }
             }
         } catch {

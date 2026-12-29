@@ -139,21 +139,21 @@ public struct RelayConfig: Codable, Sendable {
     /// An instance populated with all default values.
     public static let `default` = RelayConfig()
 
-    /// The configuration directory: `~/.claude-relay/`.
+    /// The configuration directory: `~/.coderelay/`.
     public static let configDirectory: URL = {
         #if os(iOS) || os(tvOS) || os(watchOS)
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-            .appendingPathComponent(".claude-relay", isDirectory: true)
+            .appendingPathComponent(".coderelay", isDirectory: true)
         #else
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".claude-relay", isDirectory: true)
+            .appendingPathComponent(".coderelay", isDirectory: true)
         #endif
     }()
 
-    /// The main configuration file: `~/.claude-relay/config.json`.
+    /// The main configuration file: `~/.coderelay/config.json`.
     public static let configFile: URL = configDirectory.appendingPathComponent("config.json")
 
-    /// The tokens file: `~/.claude-relay/tokens.json`.
+    /// The tokens file: `~/.coderelay/tokens.json`.
     public static let tokensFile: URL = configDirectory.appendingPathComponent("tokens.json")
 
     /// Persisted server instance identity (multi-server spec §6.1): a UUID

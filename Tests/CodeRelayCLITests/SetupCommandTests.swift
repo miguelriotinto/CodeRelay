@@ -46,7 +46,7 @@ final class SetupCommandTests: XCTestCase {
     }
 
     func testOutputMentionsTheOptionalHookCommand() {
-        XCTAssertTrue(render().contains("claude-relay hook install"), render())
+        XCTAssertTrue(render().contains("coderelay hook install"), render())
     }
 
     func testExpiredGrantSaysSo() {

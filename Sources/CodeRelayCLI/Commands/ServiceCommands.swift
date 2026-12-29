@@ -49,7 +49,7 @@ struct LoadCommand: AsyncParsableCommand {
             if config.bindAll && (config.tlsCert?.isEmpty ?? true) {
                 print("")
                 print("  WARNING: bindAll=true without TLS — tokens travel in the clear on the network.")
-                print("           Configure tlsCert/tlsKey or reset with: claude-relay config set bindAll false")
+                print("           Configure tlsCert/tlsKey or reset with: coderelay config set bindAll false")
             }
         }
     }

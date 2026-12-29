@@ -85,7 +85,7 @@ VERIFY:
 - The run ends `success`, including the `bottle`, `homebrew` and
   `arch-packages` jobs.
 - `gh release view vX.Y.Z --json assets --jq '.assets[].name'` lists
-  `coderelay-vX.Y.Z-linux-x86_64.tar.gz`, `claude-relay-vX.Y.Z-linux-x86_64.tar.gz`,
+  `coderelay-vX.Y.Z-linux-x86_64.tar.gz`, `coderelay-server-vX.Y.Z-linux-x86_64.tar.gz`,
   `coderelay-vX.Y.Z-android.apk`, `checksums.txt`,
   `coderelay-X.Y.Z.<tag>.bottle.tar.gz` (single dash before the version),
   `coderelay-bin-X.Y.Z-1-x86_64.pkg.tar.zst` and
@@ -105,12 +105,12 @@ VERIFY:
 ## 4. Mac server (after a tag release)
 
 ```bash
-Scripts/mac-server-upgrade.sh    # starts a one-shot launchd job; log: ~/.claude-relay/upgrade/upgrade.log
+Scripts/mac-server-upgrade.sh    # starts a one-shot launchd job; log: ~/.coderelay/upgrade/upgrade.log
 ```
 
 **Never run `brew upgrade coderelay` / `brew services restart coderelay`
 inline.** The upgrade stops the relay, and the relay kills every process in
-its PTY sessions — so from a relay-hosted shell (`$CLAUDE_RELAY_SESSION_ID`
+its PTY sessions — so from a relay-hosted shell (`$CODERELAY_SESSION_ID`
 set) brew is killed after pouring the bottle and before linking and
 restarting, leaving the server down with dangling `bin/` links (v0.3.42). The
 script runs the upgrade from launchd, outside any PTY session, and always
@@ -121,8 +121,8 @@ server binary directly or `pkill` it.
 VERIFY:
 - The log's last line is `end: OK`, and `brew upgrade` poured the bottle (no
   `swift build` in the log).
-- `claude-relay status` reports the new version; `claude-relay health` is OK.
-- `ls -l /opt/homebrew/bin/claude-relay-server` points at
+- `coderelay status` reports the new version; `coderelay health` is OK.
+- `ls -l /opt/homebrew/bin/coderelay-server` points at
   `Cellar/coderelay/X.Y.Z/…` — a `HEAD-<sha>` path means the Mac is still on
   a HEAD install (see `docs/RELEASING.md`, one-time cut-over).
 - Full Disk Access may need re-granting after the upgrade (ad-hoc signed).

@@ -1,10 +1,10 @@
 import Foundation
 
-/// Which definition of `claude-relay.service` is in effect for the user.
+/// Which definition of `coderelay.service` is in effect for the user.
 enum SystemdUnitOwner: Equatable {
-    /// `/usr/lib/systemd/user/claude-relay.service`, installed by the package.
+    /// `/usr/lib/systemd/user/coderelay.service`, installed by the package.
     case packaged
-    /// `~/.config/systemd/user/claude-relay.service`, written by `claude-relay load`.
+    /// `~/.config/systemd/user/coderelay.service`, written by `coderelay load`.
     case user
     case none
 }
@@ -22,15 +22,15 @@ enum SystemdUnitOwner: Equatable {
 ///
 /// | Origin                | Unit path                                      |
 /// | --------------------- | ---------------------------------------------- |
-/// | package (PKGBUILD)    | `/usr/lib/systemd/user/claude-relay.service`   |
-/// | `claude-relay load`   | `~/.config/systemd/user/claude-relay.service`  |
+/// | package (PKGBUILD)    | `/usr/lib/systemd/user/coderelay.service`   |
+/// | `coderelay load`   | `~/.config/systemd/user/coderelay.service`  |
 struct SystemdUnitDetector: Equatable {
 
-    static let unitName = "claude-relay.service"
+    static let unitName = "coderelay.service"
     static let packagedUnitPath = "/usr/lib/systemd/user/\(unitName)"
     /// Marker `load` writes into its unit so `unload` can tell it apart from a
     /// unit the operator authored by hand at the same path.
-    static let cliMarker = "# Installed by `claude-relay load`"
+    static let cliMarker = "# Installed by `coderelay load`"
 
     static var userUnitDirectory: String {
         let configHome = ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"].flatMap { $0.isEmpty ? nil : $0 }
@@ -101,7 +101,7 @@ struct SystemdUnitDetector: Equatable {
                 return """
                 No service is installed yet, so there is nothing to \(verb.rawValue).
                 Install and start it with:
-                  claude-relay setup
+                  coderelay setup
                 """
             }
         }

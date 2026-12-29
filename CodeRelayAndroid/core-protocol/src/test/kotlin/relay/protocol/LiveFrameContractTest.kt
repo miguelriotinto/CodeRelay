@@ -10,7 +10,7 @@ import java.util.UUID
  * Contract test that round-trips a REAL captured server frame against the wire decoder.
  *
  * The fixture `captured_session_list_result.json` is a verbatim `session_list_result`
- * text frame captured from the running Claude Relay server (ws://127.0.0.1:9200) on
+ * text frame captured from the running CodeRelay server (ws://127.0.0.1:9200) on
  * 2026-06-08. It is the single most important fidelity test in M1: it proves the
  * Kotlin decoder accepts genuine server output, not just synthetic fixtures.
  *

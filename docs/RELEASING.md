@@ -143,19 +143,11 @@ surplus CI-made *Apple Development* certificates on developer.apple.com first
 
 ## One-time cut-over (Mac server)
 
-Leaving the HEAD install of the old `clauderelay` formula, once v0.3.40 (the
-first release under the `coderelay` name) is out:
-
-```bash
-brew update
-brew services stop clauderelay
-brew uninstall clauderelay && brew install miguelriotinto/coderelay/coderelay
-brew services start coderelay
-ls -l /opt/homebrew/bin/claude-relay-server   # → Cellar/coderelay/X.Y.Z, not HEAD-<sha>
-```
-
-A bottled `clauderelay` install needs none of this: the tap's
-`formula_renames.json` makes `brew upgrade` migrate it to `coderelay`.
+The first release whose binaries are `coderelay` / `coderelay-server` also
+moves the config directory, the launchd labels, the log directory and the
+session environment variables to the new name, with no automatic migration.
+`CHANGELOG.md` has the commands for each kind of install; run them from a
+terminal the relay does not host, because the service is stopped part-way.
 
 Then re-grant Full Disk Access. From then on the Mac server updates only on
 `vX.Y.Z` tags. On the phone, uninstall the Android app once before installing
@@ -165,13 +157,13 @@ re-pair).
 ## Upgrading the Mac server
 
 ```bash
-Scripts/mac-server-upgrade.sh    # log: ~/.claude-relay/upgrade/upgrade.log, last line `end: OK`
+Scripts/mac-server-upgrade.sh    # log: ~/.coderelay/upgrade/upgrade.log, last line `end: OK`
 ```
 
 Not `brew upgrade coderelay` by hand from a session the relay hosts: the
 upgrade stops the relay, the relay kills its PTY sessions, and brew dies
 between pouring the bottle and linking `bin/` — the server stays down with
-`claude-relay*` pointing at a deleted keg. The script runs from launchd, so it
+`coderelay*` pointing at a deleted keg. The script runs from launchd, so it
 survives. If that has already happened:
 
 ```bash

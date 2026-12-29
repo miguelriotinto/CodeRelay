@@ -190,8 +190,8 @@ jobs:
 
       - name: Build release binaries (static Swift runtime)
         run: |
-          swift build -c release --static-swift-stdlib --product claude-relay-server -Xlinker -lcurl
-          swift build -c release --static-swift-stdlib --product claude-relay -Xlinker -lcurl
+          swift build -c release --static-swift-stdlib --product coderelay-server -Xlinker -lcurl
+          swift build -c release --static-swift-stdlib --product coderelay -Xlinker -lcurl
 
       - name: Assemble the tarball
         env:
@@ -199,8 +199,8 @@ jobs:
         run: |
           STAGE=dist/stage
           mkdir -p "$STAGE"
-          install -m755 .build/release/claude-relay-server "$STAGE/"
-          install -m755 .build/release/claude-relay "$STAGE/"
+          install -m755 .build/release/coderelay-server "$STAGE/"
+          install -m755 .build/release/coderelay "$STAGE/"
 
           # Agent-detection manifests, resolved by Bundle.module next to the
           # binary. Absent → the server fatal-errors on the first session create.
@@ -211,19 +211,19 @@ jobs:
           test -n "$BUNDLE" || { echo "server resource bundle missing"; ls -la .build/release/; exit 1; }
           cp -a "$BUNDLE" "$STAGE/"
 
-          install -m755 Scripts/hooks/claude-relay-state-hook.sh "$STAGE/"
-          install -m644 packaging/claude-relay.service "$STAGE/"
+          install -m755 Scripts/hooks/coderelay-state-hook.sh "$STAGE/"
+          install -m644 packaging/coderelay.service "$STAGE/"
           install -m644 LICENSE "$STAGE/"
 
           # Fail loudly if the server picked up a dynamic Swift/Foundation dep —
           # the whole point of the static build is that it has none.
-          if ldd "$STAGE/claude-relay-server" | grep -iqE 'libswift|libFoundation'; then
+          if ldd "$STAGE/coderelay-server" | grep -iqE 'libswift|libFoundation'; then
             echo "server links the Swift runtime dynamically — static build regressed"
-            ldd "$STAGE/claude-relay-server"; exit 1
+            ldd "$STAGE/coderelay-server"; exit 1
           fi
 
           mkdir -p dist/out
-          tar czf "dist/out/claude-relay-${TAG_NAME}-linux-x86_64.tar.gz" -C "$STAGE" .
+          tar czf "dist/out/coderelay-server-${TAG_NAME}-linux-x86_64.tar.gz" -C "$STAGE" .
 
       - name: Package.resolved is unchanged after the Linux resolve
         run: git diff --exit-code -- Package.resolved
@@ -231,7 +231,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v6
         with:
-          name: claude-relay-linux-x86_64
+          name: coderelay-server-linux-x86_64
           path: dist/out/*.tar.gz
 
   # ── Build the Android client ─────────────────────────────────────────────
@@ -412,7 +412,7 @@ jobs:
           else
             echo "Linux tarball not found; the arch-packages job will fail for coderelay-bin."
           fi
-          SERVER_TARBALL="artifacts/claude-relay-${TAG_NAME}-linux-x86_64.tar.gz"
+          SERVER_TARBALL="artifacts/coderelay-server-${TAG_NAME}-linux-x86_64.tar.gz"
           if [ -f "$SERVER_TARBALL" ]; then
             SERVER_SHA=$(sha256sum "$SERVER_TARBALL" | awk '{print $1}')
             echo "Linux server tarball SHA256: $SERVER_SHA"
@@ -435,7 +435,7 @@ jobs:
         run: |
           DL="https://github.com/${REPO}/releases/download/${TAG_NAME}"
           CLIENT="coderelay-${TAG_NAME}-linux-x86_64.tar.gz"
-          SERVER="claude-relay-${TAG_NAME}-linux-x86_64.tar.gz"
+          SERVER="coderelay-server-${TAG_NAME}-linux-x86_64.tar.gz"
           APK="coderelay-${TAG_NAME}-android.apk"
           # Arch packages, attached by the arch-packages job after this release
           # exists. pkgrel is always 1 (that job stamps it); makepkg names the
@@ -468,14 +468,14 @@ jobs:
             echo
             echo "### Linux server + CLI"
             echo
-            echo "\`claude-relay-server\` and the \`claude-relay\` CLI, statically linked against the Swift runtime, plus the systemd user unit and the agent state hook. Runs as \`claude-relay.service\` for your user."
+            echo "\`coderelay-server\` and the \`coderelay\` CLI, statically linked against the Swift runtime, plus the systemd user unit and the agent state hook. Runs as \`coderelay.service\` for your user."
             echo
             echo '```bash'
             echo "sudo pacman -U ${DL}/${SERVER_PKG}   # Arch / Omarchy"
-            echo "claude-relay setup                         # starts the service, prints a pairing QR"
+            echo "coderelay setup                            # starts the service, prints a pairing QR"
             echo "# or on any x86_64 glibc host:"
             echo "curl -LO ${DL}/${SERVER}"
-            echo "mkdir -p claude-relay && tar xzf ${SERVER} -C claude-relay"
+            echo "mkdir -p coderelay-server && tar xzf ${SERVER} -C coderelay-server"
             echo '```'
             echo
             echo "### Android client"
@@ -638,10 +638,6 @@ jobs:
         run: |
           JSON=$(ls bottle-json/*.json)
           cp tagged/Formula/coderelay.rb tap/Formula/coderelay.rb
-          # The formula was clauderelay through v0.3.39. formula_renames.json makes
-          # `brew upgrade` migrate an existing clauderelay install to coderelay.
-          git -C tap rm -q --ignore-unmatch Formula/clauderelay.rb
-          echo '{ "clauderelay": "coderelay" }' > tap/formula_renames.json
           for f in tap/Formula/coderelay.rb main/Formula/coderelay.rb; do
             python3 tagged/Scripts/ci/formula.py "$f" \
               --repo "$REPO" --tag "$TAG_NAME" --source-sha "$SOURCE_SHA" --bottle-json "$JSON"
@@ -724,11 +720,11 @@ jobs:
             done
             pacman -U --noconfirm /pkg/*/*.pkg.tar.zst
             pacman -Q coderelay-bin coderelay-server-bin
-            claude-relay --help >/dev/null
-            test -x /usr/bin/claude-relay-server
+            coderelay --help >/dev/null
+            test -x /usr/bin/coderelay-server
             [ -d /usr/bin/CodeRelay_CodeRelayServer.bundle ] || [ -d /usr/bin/CodeRelay_CodeRelayServer.resources ]
-            test -f /usr/lib/systemd/user/claude-relay.service
-            test -x /usr/bin/coderelay
+            test -f /usr/lib/systemd/user/coderelay.service
+            test -x /usr/bin/coderelay-app
             test -f /usr/share/applications/coderelay.desktop
           '
           ls -l pkg/*/*.pkg.tar.zst

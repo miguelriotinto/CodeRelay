@@ -4,7 +4,7 @@ import CodeRelayKit
 @main
 struct CodeRelay: AsyncParsableCommand {
     public static let configuration = CommandConfiguration(
-        commandName: "claude-relay",
+        commandName: "coderelay",
         abstract: "Manage the CodeRelay service",
         version: CodeRelayKit.version,
         subcommands: [

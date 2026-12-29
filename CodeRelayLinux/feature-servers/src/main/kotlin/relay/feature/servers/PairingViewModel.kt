@@ -20,7 +20,7 @@ import java.io.File
  * [createController], where Android reads `android.os.Build.MODEL` for the
  * device name. That name becomes the minted token's label
  * (`"<device> (paired)"`), so it is what the operator sees and revokes in
- * `claude-relay token list`; on Linux the hostname is the meaningful equivalent.
+ * `coderelay token list`; on Linux the hostname is the meaningful equivalent.
  */
 class PairingViewModel(
     private val controllerFactory: () -> PairingController,
@@ -93,7 +93,7 @@ class PairingViewModel(
         fun messageFor(error: PairingError, host: String, useTLS: Boolean): String {
             return when (error) {
                 is PairingError.InvalidCode ->
-                    "That code is invalid or has expired. Run `claude-relay setup` again for a fresh code."
+                    "That code is invalid or has expired. Run `coderelay setup` again for a fresh code."
                 is PairingError.RateLimited ->
                     "Too many attempts from this device. Wait a minute and try again."
                 is PairingError.TlsRequired ->
@@ -101,7 +101,7 @@ class PairingViewModel(
                 is PairingError.Unreachable ->
                     "Could not reach $host. Check you are on the same network as the Mac."
                 is PairingError.TimedOut ->
-                    "The server did not respond. Check it is running with `claude-relay status`."
+                    "The server did not respond. Check it is running with `coderelay status`."
                 is PairingError.Server ->
                     "Pairing failed (${error.code}): ${error.text}"
             }

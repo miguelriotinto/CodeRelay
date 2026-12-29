@@ -129,15 +129,15 @@ struct HookInstallCommand: AsyncParsableCommand {
 
     func run() async throws {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        let hooksDir = home.appendingPathComponent(".claude-relay/hooks")
-        let destination = hooksDir.appendingPathComponent("claude-relay-state-hook.sh")
+        let hooksDir = home.appendingPathComponent(".coderelay/hooks")
+        let destination = hooksDir.appendingPathComponent("coderelay-state-hook.sh")
         let settingsURL = home.appendingPathComponent(".claude/settings.json")
         // Written into settings.json with ~ so the file stays portable.
-        let displayPath = "~/.claude-relay/hooks/claude-relay-state-hook.sh"
+        let displayPath = "~/.coderelay/hooks/coderelay-state-hook.sh"
 
         guard let source = HookInstallCommand.locateBundledScript() else {
             CLIOutput.error(
-                "Could not find claude-relay-state-hook.sh. "
+                "Could not find coderelay-state-hook.sh. "
                 + "Expected it next to the CLI or in the repo's Scripts/hooks/.")
             throw ExitCode.failure
         }
@@ -211,16 +211,12 @@ struct HookInstallCommand: AsyncParsableCommand {
         let cliDir = URL(fileURLWithPath: CommandLine.arguments[0])
             .deletingLastPathComponent()
         let candidates = [
-            cliDir.appendingPathComponent("claude-relay-state-hook.sh"),
-            cliDir.appendingPathComponent("../share/coderelay/claude-relay-state-hook.sh"),
-            URL(fileURLWithPath: "/opt/homebrew/share/coderelay/claude-relay-state-hook.sh"),
-            URL(fileURLWithPath: "/usr/local/share/coderelay/claude-relay-state-hook.sh"),
-            // Installs from before the formula rename (clauderelay → coderelay).
-            cliDir.appendingPathComponent("../share/clauderelay/claude-relay-state-hook.sh"),
-            URL(fileURLWithPath: "/opt/homebrew/share/clauderelay/claude-relay-state-hook.sh"),
-            URL(fileURLWithPath: "/usr/local/share/clauderelay/claude-relay-state-hook.sh"),
+            cliDir.appendingPathComponent("coderelay-state-hook.sh"),
+            cliDir.appendingPathComponent("../share/coderelay/coderelay-state-hook.sh"),
+            URL(fileURLWithPath: "/opt/homebrew/share/coderelay/coderelay-state-hook.sh"),
+            URL(fileURLWithPath: "/usr/local/share/coderelay/coderelay-state-hook.sh"),
             URL(fileURLWithPath: fm.currentDirectoryPath)
-                .appendingPathComponent("Scripts/hooks/claude-relay-state-hook.sh")
+                .appendingPathComponent("Scripts/hooks/coderelay-state-hook.sh")
         ]
         return candidates.first { fm.fileExists(atPath: $0.standardizedFileURL.path) }?
             .standardizedFileURL
@@ -238,7 +234,7 @@ struct HookUninstallCommand: AsyncParsableCommand {
     func run() async throws {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let settingsURL = home.appendingPathComponent(".claude/settings.json")
-        let displayPath = "~/.claude-relay/hooks/claude-relay-state-hook.sh"
+        let displayPath = "~/.coderelay/hooks/coderelay-state-hook.sh"
 
         // Distinguish missing file from corrupt file.
         guard FileManager.default.fileExists(atPath: settingsURL.path) else {

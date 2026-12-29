@@ -7,7 +7,7 @@
 # Why launchd: `brew upgrade coderelay` stops the running service, and the relay
 # kills every process in each PTY's session on shutdown. Run from a shell the
 # relay hosts, brew itself is killed after pouring the bottle but before linking
-# bin/ and restarting the service — dangling `claude-relay*` links, relay down
+# bin/ and restarting the service — dangling `coderelay*` links, relay down
 # (v0.3.42, 2026-11-04). A launchd job is in no PTY session, so it survives.
 #
 # Progress and the verdict go to $LOG; the last line is `=== <date> end: OK`
@@ -15,8 +15,8 @@
 # restarts — read the log from a new session.
 set -u
 export PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
-LABEL=com.claude.relay.upgrade
-DIR=$HOME/.claude-relay/upgrade
+LABEL=com.coderelay.upgrade
+DIR=$HOME/.coderelay/upgrade
 LOG=$DIR/upgrade.log
 PLIST=$DIR/$LABEL.plist
 DOMAIN=gui/$(id -u)
@@ -50,7 +50,7 @@ EOF
   : >"$LOG"
   launchctl bootstrap "$DOMAIN" "$PLIST" || { echo "launchctl bootstrap failed" >&2; exit 1; }
   echo "Upgrade started as launchd job $LABEL; log: $LOG"
-  [[ -n ${CLAUDE_RELAY_SESSION_ID:-} ]] &&
+  [[ -n ${CODERELAY_SESSION_ID:-} ]] &&
     echo "This shell runs inside the relay and ends when it restarts; check $LOG from a new session."
   exit 0
 fi
@@ -58,8 +58,8 @@ fi
 echo "=== $(date) start"
 finish() {
   echo "--- verify"
-  claude-relay status
-  ls -l /opt/homebrew/bin/claude-relay /opt/homebrew/bin/claude-relay-server
+  coderelay status
+  ls -l /opt/homebrew/bin/coderelay /opt/homebrew/bin/coderelay-server
   echo "=== $(date) end: $1"
   rm -f "$PLIST"
   launchctl bootout "$DOMAIN/$LABEL"   # ends this process; keep it last
@@ -74,6 +74,6 @@ brew link --overwrite coderelay
 brew services restart coderelay || finish "FAILED (brew services restart)"
 for _ in {1..10}; do
   sleep 2
-  claude-relay health >/dev/null 2>&1 && finish OK
+  coderelay health >/dev/null 2>&1 && finish OK
 done
 finish "FAILED (health check)"

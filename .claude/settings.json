@@ -16,9 +16,9 @@
       "Bash(adb shell getprop:*)",
       "Bash(adb logcat:*)",
       "Bash(plutil -p:*)",
-      "Bash(swift run claude-relay status:*)",
-      "Bash(swift run claude-relay health:*)",
-      "Bash(swift run claude-relay logs:*)",
+      "Bash(swift run coderelay status:*)",
+      "Bash(swift run coderelay health:*)",
+      "Bash(swift run coderelay logs:*)",
       "Bash(curl -s http://127.0.0.1:9100/health)",
       "Bash(launchctl list:*)",
       "Bash(swiftlint lint:*)"

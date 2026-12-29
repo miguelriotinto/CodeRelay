@@ -1,5 +1,5 @@
 #!/bin/sh
-# claude-relay-state-hook.sh — report Claude Code lifecycle state to CodeRelay (F6).
+# coderelay-state-hook.sh — report Claude Code lifecycle state to CodeRelay (F6).
 #
 # CodeRelay's server normally infers agent state by scraping the terminal screen,
 # which is defended against flicker by anti-flap heuristics. When this hook is
@@ -9,10 +9,10 @@
 # detection — nothing breaks.
 #
 # The server injects two env vars into every session's shell:
-#   CLAUDE_RELAY_SESSION_ID   the session UUID
-#   CLAUDE_RELAY_ADMIN_PORT   the localhost admin port to POST to
+#   CODERELAY_SESSION_ID   the session UUID
+#   CODERELAY_ADMIN_PORT   the localhost admin port to POST to
 # This hook maps the invoking Claude Code hook event to a state and POSTs it to
-#   http://127.0.0.1:$CLAUDE_RELAY_ADMIN_PORT/hook/state
+#   http://127.0.0.1:$CODERELAY_ADMIN_PORT/hook/state
 #
 # STATE ONLY: the server owns agent *identity* via process detection; this hook
 # never asserts which agent is running, only what state it's in.
@@ -23,8 +23,8 @@
 set -eu
 
 # No relay session context → not running inside a CodeRelay PTY; do nothing.
-[ -n "${CLAUDE_RELAY_SESSION_ID:-}" ] || exit 0
-[ -n "${CLAUDE_RELAY_ADMIN_PORT:-}" ] || exit 0
+[ -n "${CODERELAY_SESSION_ID:-}" ] || exit 0
+[ -n "${CODERELAY_ADMIN_PORT:-}" ] || exit 0
 
 # Resolve the event name: first arg, else $CLAUDE_HOOK_EVENT.
 event="${1:-${CLAUDE_HOOK_EVENT:-}}"
@@ -43,8 +43,8 @@ case "$event" in
     ;;
 esac
 
-url="http://127.0.0.1:${CLAUDE_RELAY_ADMIN_PORT}/hook/state"
-payload="{\"sessionId\":\"${CLAUDE_RELAY_SESSION_ID}\",\"state\":\"${state}\"}"
+url="http://127.0.0.1:${CODERELAY_ADMIN_PORT}/hook/state"
+payload="{\"sessionId\":\"${CODERELAY_SESSION_ID}\",\"state\":\"${state}\"}"
 
 # Best-effort, fully non-blocking: short timeouts, silent, never fail the hook.
 # A hook that errors or hangs must never disrupt the agent it's observing.

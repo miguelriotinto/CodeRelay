@@ -20,7 +20,7 @@ import relay.protocol.PairingURL
 /**
  * The desktop stand-in for the camera pairing scanner.
  *
- * `claude-relay setup` prints the pairing QR *and* the `coderelay://pair?…`
+ * `coderelay setup` prints the pairing QR *and* the `coderelay://pair?…`
  * URL it encodes, in a terminal on the Mac. On a desktop the user copies that
  * line and pastes it here; the parsed [PairingURL] then prefills the same
  * `PairWithHostSheet` a scanned QR would, so both entry points converge on one
@@ -44,7 +44,7 @@ fun PastePairingLinkDialog(
         text = {
             Column {
                 Text(
-                    "Run `claude-relay setup` on the host and paste the coderelay://pair link it prints.",
+                    "Run `coderelay setup` on the host and paste the coderelay://pair link it prints.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 OutlinedTextField(

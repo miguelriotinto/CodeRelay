@@ -260,8 +260,8 @@ public actor PTYSession: PTYSessionProtocol {
             // Child process — only use POSIX/C calls here (no ObjC/Foundation).
             setenv("TERM", "xterm-256color", 1)
             // F6: expose session id + admin port to the local lifecycle hook.
-            if let sessionIdCStr { setenv("CLAUDE_RELAY_SESSION_ID", sessionIdCStr, 1) }
-            if let adminPortCStr { setenv("CLAUDE_RELAY_ADMIN_PORT", adminPortCStr, 1) }
+            if let sessionIdCStr { setenv("CODERELAY_SESSION_ID", sessionIdCStr, 1) }
+            if let adminPortCStr { setenv("CODERELAY_ADMIN_PORT", adminPortCStr, 1) }
             if let homeDir = homeDir {
                 chdir(homeDir)
             }
@@ -494,10 +494,8 @@ public actor PTYSession: PTYSessionProtocol {
         let ownPid = getpid()
         var pid = startingPid
         for _ in 0..<5 {
-            // Stop at init or at our own PID. The server binary is named
-            // `claude-relay-server`, which matches `claude-` via the prefix rule —
-            // without this guard every fresh PTY would look like Claude is running
-            // from the moment the shell starts (login → zsh → claude-relay-server).
+            // Stop at init or at our own PID: the server is an ancestor of every
+            // session's shell, never an agent running in it.
             guard pid > 1, pid != ownPid else { return nil }
 
             var execBuf = [CChar](repeating: 0, count: 256)

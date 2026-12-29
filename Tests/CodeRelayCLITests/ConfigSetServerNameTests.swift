@@ -6,7 +6,7 @@ import XCTest
 final class ConfigSetServerNameTests: XCTestCase {
     func testServerNameGetsTheRestartHint() {
         XCTAssertEqual(ConfigSetCommand.restartHint(forKey: "serverName"),
-                       "Note: serverName is read at startup — run 'claude-relay restart' to apply.")
+                       "Note: serverName is read at startup — run 'coderelay restart' to apply.")
     }
 
     func testOtherKeysAreUnchanged() {

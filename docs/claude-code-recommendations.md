@@ -91,7 +91,7 @@ disable-model-invocation: true
 ### Version bumps (only for platforms being shipped)
 - iOS/macOS: bump build number in project.yml, regenerate with xcodegen.
 - Android: bump versionCode + versionName (0.3-mNN) in app/build.gradle.kts.
-- Server: bump version, update Formula/clauderelay.rb.
+- Server: bump version, update Formula/coderelay.rb.
 - Commit the bumps with the standard `chore(release):` message.
 
 ### Build & publish
@@ -99,12 +99,12 @@ disable-model-invocation: true
 - Android: `./gradlew :app:assembleRelease`, copy to /tmp/CodeRelay-<version>.apk,
   `gh release create android-v<version> <apk> --prerelease` using the m20/m21 notes format.
 - Server: push, verify Homebrew formula points at new version,
-  `brew upgrade clauderelay && brew services restart clauderelay`.
+  `brew upgrade coderelay && brew services restart coderelay`.
 
 ### VERIFY (never skip — this is the point of the skill)
 - iOS: grep "UPLOAD SUCCEEDED" in $TMPDIR/CodeRelayApp_*.xcdistributionlogs/ContentDelivery.log.
 - Android: download the APK back from the release URL, `aapt2 dump badging` must show the new versionCode. Byte size alone is not proof.
-- Server: `claude-relay status` must report the new version; `curl 127.0.0.1:9100/health` must be ok.
+- Server: `coderelay status` must report the new version; `curl 127.0.0.1:9100/health` must be ok.
 - Report a table: platform | version | verified-by | link.
 ```
 
@@ -135,7 +135,7 @@ Lint feedback lands immediately in-session instead of surfacing later (or never)
 
 You asked "is the latest server running?" / "is everything published?" at least 6 times. A read-only skill that checks everything at once:
 
-- Server: `claude-relay status` version vs `Formula/clauderelay.rb` vs latest git tag.
+- Server: `coderelay status` version vs `Formula/coderelay.rb` vs latest git tag.
 - Android: latest `android-v*` release tag + APK versionName vs `app/build.gradle.kts`.
 - iOS: last archive's CFBundleVersion (build/CodeRelayApp.xcarchive/Info.plist) vs project.yml, plus the last ContentDelivery.log verdict.
 - Output one table with ✅/⚠️ per platform.

@@ -3,7 +3,7 @@ import XCTest
 
 final class HookSettingsMergeTests: XCTestCase {
 
-    private let path = "~/.claude-relay/hooks/claude-relay-state-hook.sh"
+    private let path = "~/.coderelay/hooks/coderelay-state-hook.sh"
 
     private func commands(_ settings: [String: Any], event: String) -> [String] {
         guard let hooks = settings["hooks"] as? [String: Any],

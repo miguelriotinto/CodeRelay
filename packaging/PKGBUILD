@@ -22,11 +22,11 @@ arch=('x86_64')
 url="https://github.com/miguelriotinto/CodeRelay"
 license=('MIT')
 
-provides=('coderelay-server' 'claude-relay')
-conflicts=('coderelay-server' 'clauderelay')
+provides=('coderelay-server' 'coderelay')
+conflicts=('coderelay-server')
 
 # Runtime dependencies:
-#   curl       — the state hook (Scripts/hooks/claude-relay-state-hook.sh) POSTs
+#   curl       — the state hook (Scripts/hooks/coderelay-state-hook.sh) POSTs
 #                agent state to the admin API with it. Present in Arch base.
 # The server is fully functional without the optdepends below; only device→host
 # image paste degrades (to a success:false reply) without a clipboard tool.
@@ -44,7 +44,7 @@ options=('!strip')  # binaries are already release-built; keep debug info out bu
 # post_upgrade inside a PKGBUILD are never executed by pacman.
 install="$_pkgname.install"
 
-source=("$_pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/claude-relay-v$pkgver-linux-x86_64.tar.gz")
+source=("$_pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/coderelay-server-v$pkgver-linux-x86_64.tar.gz")
 # pkgver and this digest are stamped by the release workflow (arch-packages
 # job) from the tag and the tarball it built; the value here is the last
 # release's.
@@ -53,8 +53,8 @@ sha256sums=('SKIP')
 package() {
   cd "$srcdir"
 
-  install -Dm755 claude-relay-server "$pkgdir/usr/bin/claude-relay-server"
-  install -Dm755 claude-relay "$pkgdir/usr/bin/claude-relay"
+  install -Dm755 coderelay-server "$pkgdir/usr/bin/coderelay-server"
+  install -Dm755 coderelay "$pkgdir/usr/bin/coderelay"
 
   # Agent-detection manifests, loaded at runtime via Bundle.module, which
   # resolves the resource bundle NEXT TO the executable. Without this the server
@@ -70,15 +70,15 @@ package() {
   [ -d "$bundle" ] || { echo "server resource bundle missing from the tarball" >&2; return 1; }
   cp -a "$bundle" "$pkgdir/usr/bin/"
 
-  # systemd user unit. `claude-relay load` enables THIS file on a packaged
+  # systemd user unit. `coderelay load` enables THIS file on a packaged
   # install rather than writing a shadowing copy into ~/.config.
-  install -Dm644 claude-relay.service \
-    "$pkgdir/usr/lib/systemd/user/claude-relay.service"
+  install -Dm644 coderelay.service \
+    "$pkgdir/usr/lib/systemd/user/coderelay.service"
 
-  # State hook, located by `claude-relay hook install` via its
+  # State hook, located by `coderelay hook install` via its
   # ../share/coderelay candidate relative to /usr/bin.
-  install -Dm755 claude-relay-state-hook.sh \
-    "$pkgdir/usr/share/coderelay/claude-relay-state-hook.sh"
+  install -Dm755 coderelay-state-hook.sh \
+    "$pkgdir/usr/share/coderelay/coderelay-state-hook.sh"
 
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

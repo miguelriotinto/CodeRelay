@@ -10,7 +10,7 @@
 ## 1. Goal and scope
 
 Make the CodeRelay **server** — the WebSocket relay, the admin HTTP API, PTY session
-management, device pairing, push dispatch, and the `claude-relay` CLI that manages it —
+management, device pairing, push dispatch, and the `coderelay` CLI that manages it —
 run as a first-class background service on a Linux host, so an Omarchy box can be the
 machine a phone, a Mac, or the Linux client connects *to*.
 
@@ -29,7 +29,7 @@ clipboard, per-token caps, rate limiting), and the same test suite passing.
 - **A new push provider.** APNs and FCM are HTTP/2 clients over `AsyncHTTPClient` and
   `Crypto`; they build and run unchanged on Linux. No Linux-specific push transport is
   added — the Linux client deliberately has none (client spec AD-4).
-- **Relocating `~/.claude-relay` to XDG paths.** The config directory, `config.json`,
+- **Relocating `~/.coderelay` to XDG paths.** The config directory, `config.json`,
   `tokens.json`, and the hook script path are shared knowledge across three clients'
   documentation and the state-hook script. Same path on both platforms.
 - **Replacing Homebrew.** The macOS distribution is unchanged. Linux gets its own
@@ -133,13 +133,13 @@ on the happy path.
 
 ### AD-4 — Service management: one systemd user unit, one name
 
-`launchd` ↔ `systemd --user`. The unit is `claude-relay.service`, whichever way it was
+`launchd` ↔ `systemd --user`. The unit is `coderelay.service`, whichever way it was
 installed:
 
 | Origin | Unit path | macOS analogue |
 |---|---|---|
-| Package (`clauderelay-bin` PKGBUILD) | `/usr/lib/systemd/user/claude-relay.service` | Homebrew's `homebrew.mxcl.clauderelay` |
-| `claude-relay load` (from-source) | `~/.config/systemd/user/claude-relay.service` | `com.claude.relay` LaunchAgent |
+| Package (`coderelay-server-bin` PKGBUILD) | `/usr/lib/systemd/user/coderelay.service` | Homebrew's `sh.brew.coderelay` |
+| `coderelay load` (from-source) | `~/.config/systemd/user/coderelay.service` | `com.coderelay.server` LaunchAgent |
 
 The macOS "two managers both bind the port" hazard that `ServiceManagerDetector`
 exists for **does not exist on Linux**: systemd's unit search path makes a
@@ -154,11 +154,11 @@ did not write.
 |---|---|
 | `KeepAlive` | `Restart=always`, `RestartSec=5` |
 | `RunAtLoad` | `[Install] WantedBy=default.target` + `systemctl --user enable --now` |
-| `StandardOutPath` / `StandardErrorPath` | journald (`journalctl --user -u claude-relay`) |
+| `StandardOutPath` / `StandardErrorPath` | journald (`journalctl --user -u coderelay`) |
 | `EnvironmentVariables` `HOME`/`USER`/`PATH` | inherited from the user manager; `PATH` is not pinned |
 | `WorkingDirectory` | `WorkingDirectory=%h` |
 
-`claude-relay logs show` is unaffected: it reads the in-memory `LogStore` over the
+`coderelay logs show` is unaffected: it reads the in-memory `LogStore` over the
 admin API, not the log files.
 
 Lifetime matches macOS: a user unit starts when the user's systemd instance does (first
@@ -188,7 +188,7 @@ Host → device (OSC 52, F11) is pure stream parsing in `PTYSession` and needs n
 
 ### AD-6 — Terminal QR: pure-Swift encoder on Linux, CoreImage border reproduced
 
-`claude-relay setup` renders the pairing QR with CoreImage on macOS, chosen because it
+`coderelay setup` renders the pairing QR with CoreImage on macOS, chosen because it
 "adds no SPM dependency". Linux has no CoreImage. It links
 [`swift-qrcode-generator`](https://github.com/fwcd/swift-qrcode-generator) (Nayuki's
 encoder in pure Swift, MIT) — declared in the manifest unconditionally so the pin set is
@@ -272,8 +272,8 @@ skip on macOS without local TLS certs).
 
 ### 4.1 The unit
 
-Written by `claude-relay load` to `~/.config/systemd/user/claude-relay.service`, and
-shipped verbatim by the package at `/usr/lib/systemd/user/claude-relay.service`:
+Written by `coderelay load` to `~/.config/systemd/user/coderelay.service`, and
+shipped verbatim by the package at `/usr/lib/systemd/user/coderelay.service`:
 
 ```ini
 [Unit]
@@ -295,23 +295,23 @@ Environment=PATH=/usr/local/bin:/usr/bin:/bin
 WantedBy=default.target
 ```
 
-`ExecStart` in the packaged unit is `/usr/bin/claude-relay-server`; `load` resolves the
+`ExecStart` in the packaged unit is `/usr/bin/coderelay-server`; `load` resolves the
 binary with the existing fallback chain (sibling of the CLI, then `/usr/bin`,
-`/usr/local/bin`, `~/.claude-relay/bin`).
+`/usr/local/bin`, `~/.coderelay/bin`).
 
 ### 4.2 Command mapping
 
 | Command | macOS | Linux |
 |---|---|---|
-| `load` | write plist, `launchctl load` | packaged unit present → `systemctl --user enable --now claude-relay`; else write user unit, `daemon-reload`, `enable --now` |
+| `load` | write plist, `launchctl load` | packaged unit present → `systemctl --user enable --now coderelay`; else write user unit, `daemon-reload`, `enable --now` |
 | `unload` | `launchctl unload`, delete plist | `disable --now`; delete the user unit **only if `load` wrote it**; packaged unit → nudge to `pacman -R` |
-| `start`/`stop`/`restart` | `launchctl start/stop <label>` | `systemctl --user start/stop/restart claude-relay` |
+| `start`/`stop`/`restart` | `launchctl start/stop <label>` | `systemctl --user start/stop/restart coderelay` |
 | `status` | admin API + "Managed by: Homebrew/launchd" | admin API + "Managed by: systemd (packaged unit / user unit)" |
 | `health` | admin API | unchanged |
 | `setup` | start via owner, else `load` | unit present → `start`; else `load` |
 
 The nudge model survives: `start` on a machine with no unit says "run
-`claude-relay setup`"; `unload` against a packaged unit says which command removes it.
+`coderelay setup`"; `unload` against a packaged unit says which command removes it.
 `--json` output gains `"manager": "systemd-package" | "systemd-user" | "none"` in
 place of the macOS `homebrew | launchAgent | both | none`.
 
@@ -320,7 +320,7 @@ place of the macOS `homebrew | launchAgent | both | none`.
 - Must not pin `PATH` to a login shell's view — the session shell rebuilds it (AD-3).
 - `XDG_RUNTIME_DIR` is set by the user manager; `WAYLAND_DISPLAY` may or may not be
   (AD-5 handles both).
-- `HOME` is set by the user manager; `RelayConfig.configDirectory` (`~/.claude-relay`)
+- `HOME` is set by the user manager; `RelayConfig.configDirectory` (`~/.coderelay`)
   resolves from it.
 
 ---
@@ -343,7 +343,7 @@ facts, each verified on this host:
   set-uid — which never occur inside a session the server itself spawned.
 - **Working directory** for git-root rollups: `readlink /proc/<pid>/cwd` of the
   foreground process, no walk needed.
-- **Hook state (F6).** `CLAUDE_RELAY_SESSION_ID`/`CLAUDE_RELAY_ADMIN_PORT` are set
+- **Hook state (F6).** `CODERELAY_SESSION_ID`/`CODERELAY_ADMIN_PORT` are set
   before exec exactly as on macOS; the hook script is POSIX `sh` + `curl`, both present
   on Arch by default.
 
@@ -351,13 +351,13 @@ facts, each verified on this host:
 
 ## 6. Config, paths, and identity
 
-Unchanged: `~/.claude-relay/config.json`, `tokens.json`, `push-registrations.json`,
-`hooks/claude-relay-state-hook.sh`, every config key, every default (WS 9200, admin
+Unchanged: `~/.coderelay/config.json`, `tokens.json`, `push-registrations.json`,
+`hooks/coderelay-state-hook.sh`, every config key, every default (WS 9200, admin
 9100, `bindAll=true`, `maxSessionsPerToken=50`). `NSHomeDirectory()` and
 `FileManager.homeDirectoryForCurrentUser` resolve from `HOME` on Linux, which the user
 manager sets.
 
-`claude-relay --version` reports the same version string as macOS; the version constant
+`coderelay --version` reports the same version string as macOS; the version constant
 is shared.
 
 ---
@@ -381,8 +381,8 @@ stays exactly as is on a Linux host.
 
 | Need | macOS | Linux |
 |---|---|---|
-| Live service log | `log stream --predicate 'subsystem == "com.coderemote.relay"'` | `journalctl --user -u claude-relay -f` |
-| Recent entries via CLI | `claude-relay logs show` | unchanged (admin API) |
+| Live service log | `log stream --predicate 'subsystem == "com.coderemote.relay"'` | `journalctl --user -u coderelay -f` |
+| Recent entries via CLI | `coderelay logs show` | unchanged (admin API) |
 | Crash | Console.app | `coredumpctl` (this host's `diagnose-crash` skill) |
 
 ---
@@ -403,8 +403,8 @@ Both halves of F11 hold:
 ### 10.1 Build
 
 ```bash
-swift build -c release --static-swift-stdlib --product claude-relay-server -Xlinker -lcurl
-swift build -c release --static-swift-stdlib --product claude-relay -Xlinker -lcurl
+swift build -c release --static-swift-stdlib --product coderelay-server -Xlinker -lcurl
+swift build -c release --static-swift-stdlib --product coderelay -Xlinker -lcurl
 ```
 
 `--static-swift-stdlib` links the Swift runtime and Foundation statically so the
@@ -418,23 +418,23 @@ the flag is harmless where a newer toolchain adds it itself). The link-time
 
 ### 10.2 Artifacts a release ships
 
-- `claude-relay`, `claude-relay-server`
+- `coderelay`, `coderelay-server`
 - `CodeRelay_CodeRelayServer.resources/` — the agent manifests `Bundle.module`
   resolves **next to the executable**; without it the server fatal-errors on the first
   session create (the Homebrew formula carries the same warning for `.bundle`).
-- `claude-relay-state-hook.sh` (→ `/usr/share/coderelay/`, which
+- `coderelay-state-hook.sh` (→ `/usr/share/coderelay/`, which
   `locateBundledScript`'s `../share/coderelay` candidate finds from `/usr/bin`).
-- `claude-relay.service` (→ `/usr/lib/systemd/user/`).
+- `coderelay.service` (→ `/usr/lib/systemd/user/`).
 
-Tarball: `claude-relay-v<ver>-linux-x86_64.tar.gz`, built by `release.yml` on
+Tarball: `coderelay-server-v<ver>-linux-x86_64.tar.gz`, built by `release.yml` on
 `ubuntu-latest` with the Swift 6 toolchain, gated on the Linux test job.
 
-### 10.3 `clauderelay-bin` PKGBUILD
+### 10.3 `coderelay-server-bin` PKGBUILD
 
 Mirrors the client's `coderelay-bin`: consumes the release tarball, `depends=('curl')`,
 `optdepends=('wl-clipboard' 'xclip')`, installs the four artifacts above, and prints a
-post-install note (`claude-relay setup`, `systemctl --user enable --now claude-relay`,
-`loginctl enable-linger` for headless). `conflicts=('clauderelay')` reserves the name
+post-install note (`coderelay setup`, `systemctl --user enable --now coderelay`,
+`loginctl enable-linger` for headless). `conflicts=('coderelay-server')` reserves the name
 for a future source package.
 
 ---
@@ -458,7 +458,7 @@ for a future source package.
    resolution and nudges, mirroring `ServiceManagerDetectorTests`), `SystemdUnitTests`
    (unit file content), `RelativeTimeTests`, `HostAddressProbeLinuxTests`
    (classification of `getifaddrs` output).
-4. **End-to-end on this host** — service installed via `claude-relay load`, a token
+4. **End-to-end on this host** — service installed via `coderelay load`, a token
    minted, a session created over a real WebSocket, `claude` detected as the agent,
    detach/reattach with replay, `paste_image` landing in `wl-paste --list-types`,
    `setup` printing a QR that decodes to the pairing URL.
@@ -480,14 +480,14 @@ the Linux resolve changes any pin — then `swift test`.
 | **P0** Manifest | `Package.swift` conditional targets/deps; `Package.resolved` hazard documented | done |
 | **P1** C shim | `pty_shim_linux.c`; Darwin code guarded; `-lutil`; `relay_posix_spawn_setsid_flag` | done |
 | **P2** Kit | `SecureRandom`; `Security` import removed | done |
-| **P3** Server compiles | `RelayLogLevel`; `NIOLockedValueBox`; weak `DispatchSource`; `LoginShell` + Linux exec path; `LinuxClipboardService` + `DefaultClipboardService`; `NIOFoundationCompat` imports | done — `claude-relay-server` builds |
-| **P4** CLI compiles | `TerminalQRRenderer` Linux backend with CoreImage border; `RelativeTime` | done — `claude-relay` builds |
+| **P3** Server compiles | `RelayLogLevel`; `NIOLockedValueBox`; weak `DispatchSource`; `LoginShell` + Linux exec path; `LinuxClipboardService` + `DefaultClipboardService`; `NIOFoundationCompat` imports | done — `coderelay-server` builds |
+| **P4** CLI compiles | `TerminalQRRenderer` Linux backend with CoreImage border; `RelativeTime` | done — `coderelay` builds |
 | **P5** Existing suite green | `posix_spawn` typing in two PTY tests; QR border | done — 772/772 |
 | **P6** Service management | `ServicePlatform` seam (`SystemdService`/`LaunchdService`), `SystemdUnitDetector`, `ServiceCommands`/`SetupCommand` refactor, unit file | done |
 | **P7** Host address | `HostAddressProbe` via `getifaddrs`/`gethostname`/Avahi; interface ordering | done |
 | **P8** Integration test port | `TestWebSocketClient` + `WireTestServer`; 12 scenarios green | done |
 | **P9** Linux seam tests | `ProcShimLinuxTests`, `LoginShellTests`, `LinuxClipboardServiceTests`, `SystemdUnitDetectorTests`, `SystemdUnitFileTests`, `RelativeTimeTests`, `HostAddressProbeLinuxTests` — 50 tests | done |
-| **P10** Packaging & CI | static build (`ldd`: glibc + gcc-libs only); `packaging/claude-relay.service`; `packaging/PKGBUILD`; `linux-server` CI job + `build-linux-server` release job | done |
+| **P10** Packaging & CI | static build (`ldd`: glibc + gcc-libs only); `packaging/coderelay.service`; `packaging/PKGBUILD`; `linux-server` CI job + `build-linux-server` release job | done |
 | **P11** Docs | `CLAUDE.md` (Linux server + seams), `README.md` (install/service), this spec | done |
 | **P12** End-to-end | live server binary + real PTY (login shell) + independent WebSocket client: auth, session create, shell I/O round-trip verified on SKARNOK | done |
 
@@ -511,9 +511,9 @@ Every feature the README lists for the server, and its state on Linux.
 | Device pairing (`setup`, QR, `pair_request`) | ✅ | QR per AD-6 |
 | Push notifications (APNs/FCM) | ✅ same code | needs the same portal setup |
 | Workspace rollups (git root) | ✅ | cwd from `/proc` |
-| `claude-relay` token/session/config/logs/hook commands | ✅ same code | |
-| `claude-relay load/unload/start/stop/restart/status` | 🔧 P6 | systemd user unit |
+| `coderelay` token/session/config/logs/hook commands | ✅ same code | |
+| `coderelay load/unload/start/stop/restart/status` | 🔧 P6 | systemd user unit |
 | Service manager awareness | 🔧 P6 | packaged vs user unit |
 | Background service at login, auto-restart | 🔧 P6 | `Restart=always`, `default.target` |
-| Packaging | 🔧 P10 | `clauderelay-bin` |
+| Packaging | 🔧 P10 | `coderelay-server-bin` |
 | Full Disk Access caveat | n/a | no TCC on Linux |

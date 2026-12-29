@@ -11,7 +11,7 @@ public final class ConfigManager: Sendable {
         return encoder
     }()
 
-    /// Load config from ~/.claude-relay/config.json, or return defaults if not found.
+    /// Load config from ~/.coderelay/config.json, or return defaults if not found.
     /// On decode failure (corrupted file), logs a warning to stderr and returns
     /// defaults — crashing the server on a bad config file would be worse than
     /// reverting to known-good behavior.
@@ -33,14 +33,14 @@ public final class ConfigManager: Sendable {
         }
     }
 
-    /// Save config to ~/.claude-relay/config.json.
+    /// Save config to ~/.coderelay/config.json.
     public static func save(_ config: RelayConfig) throws {
         try ensureDirectory()
         let data = try sharedEncoder.encode(config)
         try data.write(to: RelayConfig.configFile, options: .atomic)
     }
 
-    /// Create ~/.claude-relay/ directory if it doesn't exist.
+    /// Create ~/.coderelay/ directory if it doesn't exist.
     public static func ensureDirectory() throws {
         let dir = RelayConfig.configDirectory
         let fm = FileManager.default

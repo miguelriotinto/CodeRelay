@@ -29,7 +29,7 @@ final class WireIntegrationTests: XCTestCase {
     }
 
     /// The device id in `auth_request` reaches the token store, so two devices
-    /// on one token show up as shared (`claude-relay token list`, auth warning).
+    /// on one token show up as shared (`coderelay token list`, auth warning).
     func testAuthRecordsEachDeviceOnTheToken() async throws {
         let fixture = try WireTestServer()
         try await fixture.start()

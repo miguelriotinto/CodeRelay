@@ -69,7 +69,7 @@ final class ConfigManagerTests: XCTestCase {
 
     func testConfigDirectoryPath() {
         let dir = RelayConfig.configDirectory
-        XCTAssertTrue(dir.path.hasSuffix(".claude-relay"))
+        XCTAssertTrue(dir.path.hasSuffix(".coderelay"))
     }
 
     func testConfigFilePath() {

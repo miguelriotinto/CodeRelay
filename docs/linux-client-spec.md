@@ -346,7 +346,7 @@ log once, never crash.
 - Suggested keybinding for `~/.config/hypr/bindings.lua` documented in the README, not
   installed automatically:
   ```lua
-  o.bind("SUPER + SHIFT + C", "CodeRelay", { launch = "coderelay" })
+  o.bind("SUPER + SHIFT + C", "CodeRelay", { launch = "coderelay-app" })
   ```
   Users must check `omarchy menu keybindings --print` and `hl.unbind` first if the chord
   is taken. **Window rules are not shipped** — Hyprland's rule syntax changes between
@@ -361,11 +361,11 @@ be the one client showing a different name.
 | Facet | Value | Rationale |
 |---|---|---|
 | Display name | `Code[Relay]` | Identical to the other three clients |
-| Binary / command | `coderelay` | Brackets are shell glob characters; a bracketed binary name would need quoting everywhere |
+| Binary / command | `coderelay-app` on `PATH` (the jpackage image keeps `bin/coderelay`) | Brackets are shell glob characters; a bracketed binary name would need quoting everywhere. `coderelay` itself is the server's CLI, and both packages install on one machine |
 | AUR package | `coderelay-bin` | Arch convention: `-bin` marks a prebuilt |
 | Desktop file | `coderelay.desktop` | |
 | WM class | `relay-app-CodeRelay` | Measured, pinned by `@file:JvmName("CodeRelay")` |
-| URL scheme | `coderelay://` (unchanged) | Wire compatibility — `claude-relay setup` emits it in QR codes |
+| URL scheme | `coderelay://` (unchanged) | Wire compatibility — `coderelay setup` emits it in QR codes |
 
 The scheme is deliberately **not** renamed. It is part of the wire contract with a
 server that may be older than the client, and every existing QR code and pairing URL

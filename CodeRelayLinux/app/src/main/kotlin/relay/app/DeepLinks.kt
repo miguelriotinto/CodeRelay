@@ -11,7 +11,7 @@ import java.util.UUID
  * Two forms exist, both produced by tooling the user already has:
  *
  *  - `coderelay://session/<uuid>` — from the session QR / share sheet.
- *  - `coderelay://pair?host=&port=&tls=&code=` — from `claude-relay setup`.
+ *  - `coderelay://pair?host=&port=&tls=&code=` — from `coderelay setup`.
  *
  * Pairing URLs are handed to the shared [PairingURL] parser rather than being
  * re-parsed here: that validation is the one tested place for hostile QR input,
@@ -38,8 +38,7 @@ sealed interface DeepLink {
 object DeepLinks {
 
     /**
-     * The URL scheme, renamed from `clauderelay` with the CodeRelay →
-     * CodeRelay rebrand. Hard cutover — server and clients update together.
+     * The URL scheme. Server and clients must agree on it.
      */
     const val SCHEME = "coderelay"
 

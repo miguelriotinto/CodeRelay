@@ -5,15 +5,15 @@ post_install() {
   cat <<'MSG'
 CodeRelay server installed. To start it for your user:
 
-  claude-relay setup                 # starts the service and prints a pairing QR
+  coderelay setup                 # starts the service and prints a pairing QR
     # or, by hand:
-  systemctl --user enable --now claude-relay.service
+  systemctl --user enable --now coderelay.service
 
 Serve with nobody logged in (headless host):
   loginctl enable-linger
 
-Config:  ~/.claude-relay/config.json   (WebSocket 9200, admin 9100)
-Logs:    journalctl --user -u claude-relay.service -f
+Config:  ~/.coderelay/config.json   (WebSocket 9200, admin 9100)
+Logs:    journalctl --user -u coderelay.service -f
 MSG
 }
 
@@ -24,6 +24,6 @@ post_upgrade() {
   # of reaching across session boundaries and getting it wrong.
   cat <<'MSG'
 Server updated. In your own session, pick up the new unit and binary with:
-  systemctl --user daemon-reload && claude-relay restart
+  systemctl --user daemon-reload && coderelay restart
 MSG
 }

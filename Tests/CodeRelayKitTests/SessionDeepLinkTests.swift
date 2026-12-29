@@ -31,10 +31,6 @@ final class SessionDeepLinkTests: XCTestCase {
                        SessionDeepLink(sessionId: session, serverInstanceId: nil))
     }
 
-    func testAcceptsThePreRenameSchemeForOldQRCodes() {
-        XCTAssertEqual(SessionDeepLink(string: "clauderelay://session/\(session.uuidString)")?.sessionId, session)
-    }
-
     func testRejectsOtherHostsSchemesAndNonUUIDs() {
         XCTAssertNil(SessionDeepLink(string: "coderelay://pair?host=a&port=1&tls=0&code=ABCDEFGH"))
         XCTAssertNil(SessionDeepLink(string: "https://session/\(session.uuidString)"))

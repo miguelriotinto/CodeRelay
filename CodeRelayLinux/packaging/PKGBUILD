@@ -22,8 +22,8 @@ arch=('x86_64')
 url="https://github.com/miguelriotinto/CodeRelay"
 license=('MIT')
 
-provides=("$_pkgname")
-conflicts=("$_pkgname")
+provides=("coderelay-app")
+conflicts=("coderelay-app")
 
 # Runtime dependencies are the small CLI tools the platform layer shells out
 # to. Both are load-bearing rather than optional niceties:
@@ -60,7 +60,9 @@ package() {
   cp -a "$_pkgname/." "$pkgdir/usr/lib/$_pkgname/"
 
   install -dm755 "$pkgdir/usr/bin"
-  ln -s "/usr/lib/$_pkgname/bin/$_pkgname" "$pkgdir/usr/bin/$_pkgname"
+  # Not /usr/bin/coderelay: that is the server package's CLI, and a machine
+  # running both the relay and this client is a normal setup.
+  ln -s "/usr/lib/$_pkgname/bin/$_pkgname" "$pkgdir/usr/bin/coderelay-app"
 
   # Registers the launcher entry AND the coderelay:// scheme handler, which
   # is what makes `coderelay://session/<uuid>` deep links and pairing URLs
