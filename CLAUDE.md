@@ -569,7 +569,11 @@ The macOS-only surfaces and their Linux replacements (full table in
   shell as `-<shell>` (`LoginShell`), since `login` needs root. The shell is
   resolved before `forkpty` (getpwuid is not fork-safe).
 - **Clipboard** — `MacClipboardService` (NSPasteboard) vs `LinuxClipboardService`
-  (`wl-copy`/`xclip` on stdin), chosen by `DefaultClipboardService.make()`.
+  (`wl-copy`/`xclip` on stdin), chosen by `DefaultClipboardService.make()`. A host
+  with no clipboard at all (headless Linux) is not a failure: `ImagePasteRouter`
+  falls back to `PastedImageStore`, which writes the PNG under
+  `~/.coderelay/pastes/` and pastes its path via `PTYSession.pasteText`
+  (bracketed only when the program asked for it).
 - **Random/logging/QR** — `SecureRandom` (SystemRandomNumberGenerator) replaces
   `SecRandomCopyBytes`; `RelayLogLevel` replaces `OSLogType` (os.Logger kept
   under `canImport(os)`, stderr → journald on Linux); `TerminalQRRenderer` uses

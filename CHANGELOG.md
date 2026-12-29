@@ -73,6 +73,21 @@ coderelay setup
 Sessions running across the upgrade end with the old server. Update any
 keybinding or script that launches the Arch desktop client as `coderelay`.
 
+### Image paste works on headless Linux hosts
+
+Pasting an image from a device into a session on a Linux host with no
+desktop (an SSH-only box) did nothing: the server could only hand the image
+to a desktop clipboard. It now saves the image under `~/.coderelay/pastes/`
+(private, 50 files, one day) and pastes the file's path, which coding agents
+attach as an image. Hosts with a clipboard are unchanged.
+
+### `coderelay load` finds the server when run from `PATH`
+
+Run as plain `coderelay load`, the CLI looked for `coderelay-server` next to
+the bare word `coderelay` instead of next to itself, and wrote a service for
+`/usr/bin/coderelay-server` that never started. The Homebrew check and
+`coderelay hook install` had the same mistake.
+
 ### New app icon
 
 Every client has a new icon: a brushed-silver over black tile with a 3 x 2

@@ -802,10 +802,13 @@ final class RelayMessageHandler: ChannelInboundHandler, @unchecked Sendable {
 
     // MARK: - Paste Image
 
-    /// Handles an image paste from the iOS client.
-    /// Decodes the base64 PNG, writes it to the macOS pasteboard, then sends
-    /// an empty bracketed-paste sequence to the PTY so Claude Code inspects
-    /// the clipboard (see the inline note below for why a keystroke is wrong).
+    /// Handles an image paste from a device.
+    ///
+    /// The image goes to the host clipboard when there is one, and the session
+    /// gets an empty bracketed paste so the agent looks there (see the inline
+    /// note for why a keystroke is wrong). On a host with no clipboard — a
+    /// headless Linux box — it goes to a file and the file's path is pasted
+    /// instead (`PastedImageStore`).
     private func handlePasteImage(base64Data: String, context: ChannelHandlerContext) {
         guard let pty = attachedPTY else {
             // `.pasteImageResult(success: false)`, not `.error` — see the
@@ -822,23 +825,30 @@ final class RelayMessageHandler: ChannelInboundHandler, @unchecked Sendable {
             return
         }
 
-        guard clipboardService.pasteImage(imageData) else {
+        let delivery = ImagePasteRouter(clipboard: clipboardService).deliver(imageData)
+        if delivery == .failed {
+            RelayLogger.log(.error, category: "session",
+                            "Image paste failed: no host clipboard and the paste file could not be written")
             sendServerMessage(.pasteImageResult(success: false), context: context)
             return
         }
 
-        // Trigger Claude Code to read the clipboard. Terminal emulators
-        // (iTerm2, Terminal.app) send an empty bracketed paste when the
-        // clipboard contains only image data — the empty text body tells
-        // the TUI "a paste happened" and it then inspects NSPasteboard
-        // for image content. Sending non-empty text (e.g. "\n") causes
-        // Claude Code to process that text instead of checking the clipboard.
-        let bracketedPasteStart = Data([0x1B, 0x5B, 0x32, 0x30, 0x30, 0x7E]) // ESC[200~
-        let bracketedPasteEnd = Data([0x1B, 0x5B, 0x32, 0x30, 0x31, 0x7E])   // ESC[201~
-
         let ctx = UnsafeTransfer(context)
         Task {
-            await pty.write(bracketedPasteStart + bracketedPasteEnd)
+            switch delivery {
+            case .clipboard:
+                // Trigger the agent to read the clipboard. Terminal emulators
+                // (iTerm2, Terminal.app) send an empty bracketed paste when the
+                // clipboard contains only image data — the empty text body tells
+                // the TUI "a paste happened" and it then inspects the pasteboard
+                // for image content. Sending non-empty text (e.g. "\n") causes
+                // Claude Code to process that text instead of checking the clipboard.
+                await pty.write(BracketedPaste.start + BracketedPaste.end)
+            case .file(let path):
+                await pty.pasteText(path)
+            case .failed:
+                break
+            }
             ctx.value.eventLoop.execute { [weak self] in
                 self?.sendServerMessage(.pasteImageResult(success: true), context: ctx.value)
             }
