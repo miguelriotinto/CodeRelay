@@ -1,5 +1,8 @@
 import Foundation
 import CodeRelayKit
+#if canImport(SystemConfiguration)
+import SystemConfiguration
+#endif
 
 /// Mints and persists the relay's `ServerIdentity` (multi-server spec §6.1).
 ///
@@ -45,7 +48,7 @@ enum ServerIdentityStore {
 
     static func load(directory: URL = RelayConfig.configDirectory,
                      configuredName: String?,
-                     hostName: String = ProcessInfo.processInfo.hostName) -> ServerIdentity {
+                     hostName: String = defaultHostName()) -> ServerIdentity {
         let file = directory.appendingPathComponent(fileName)
         let name = resolveName(configured: configuredName, hostName: hostName)
         let fm = FileManager.default
@@ -77,15 +80,52 @@ enum ServerIdentityStore {
         return ServerIdentity(id: minted.id, name: name)
     }
 
+    /// The machine's name for the default relay name: the computer name the
+    /// user set (macOS), else the kernel host name, else Foundation's lookup.
+    ///
+    /// `ProcessInfo.hostName` is last on purpose. It resolves through the
+    /// network, so a relay launchd started before the network had settled
+    /// announced itself as `mac.localdomain` until its next restart. The first
+    /// two are held by the machine itself and answer the same at any moment.
+    static func defaultHostName(computerName: String? = systemComputerName(),
+                                kernelHostName: String? = systemKernelHostName(),
+                                lookup: () -> String = { ProcessInfo.processInfo.hostName }) -> String {
+        for candidate in [computerName, kernelHostName] {
+            if let name = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+                return name
+            }
+        }
+        return lookup()
+    }
+
+    /// System Settings → General → Sharing's name (`scutil --get ComputerName`).
+    static func systemComputerName() -> String? {
+        #if canImport(SystemConfiguration)
+        return SCDynamicStoreCopyComputerName(nil, nil) as String?
+        #else
+        return nil
+        #endif
+    }
+
+    /// `gethostname(2)`: no resolver involved.
+    static func systemKernelHostName() -> String? {
+        var buffer = [CChar](repeating: 0, count: 256)
+        guard gethostname(&buffer, buffer.count - 1) == 0 else { return nil }
+        return String(cString: buffer)
+    }
+
     /// `serverName` when it survives sanitising, else the host name without a
-    /// trailing `.local`, else `"CodeRelay"`.
+    /// trailing `.local` / `.localdomain`, else `"CodeRelay"`.
     static func resolveName(configured: String?, hostName: String) -> String {
         if let configured {
             let clean = LabelSanitizer.sanitize(configured)
             if !clean.isEmpty { return clean }
         }
         var host = hostName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if host.hasSuffix(".local") { host.removeLast(".local".count) }
+        for suffix in [".localdomain", ".local"] where host.hasSuffix(suffix) {
+            host.removeLast(suffix.count)
+            break
+        }
         let clean = LabelSanitizer.sanitize(host)
         return clean.isEmpty ? fallbackName : clean
     }

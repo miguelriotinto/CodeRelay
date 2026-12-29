@@ -87,6 +87,27 @@ final class ServerIdentityStoreTests: XCTestCase {
         XCTAssertEqual(ServerIdentityStore.resolveName(configured: nil, hostName: ".local"), "CodeRelay")
     }
 
+    func testHostNameDropsTrailingLocaldomain() {
+        // What gethostname(2) returns on a Mac whose DHCP hands out no domain.
+        XCTAssertEqual(ServerIdentityStore.resolveName(configured: nil, hostName: "SILVERWING.localdomain"), "SILVERWING")
+        XCTAssertEqual(ServerIdentityStore.resolveName(configured: nil, hostName: ".localdomain"), "CodeRelay")
+    }
+
+    func testDefaultHostNamePrefersTheComputerNameOverTheNetworkLookup() {
+        // The lookup (`ProcessInfo.hostName`) answered "mac.localdomain" for a
+        // relay started before the network had settled; the names the machine
+        // holds itself do not depend on the network.
+        XCTAssertEqual(ServerIdentityStore.defaultHostName(
+            computerName: "SILVERWING", kernelHostName: "SILVERWING.localdomain",
+            lookup: { "mac.localdomain" }), "SILVERWING")
+        XCTAssertEqual(ServerIdentityStore.defaultHostName(
+            computerName: nil, kernelHostName: "build-box",
+            lookup: { "mac.localdomain" }), "build-box")
+        XCTAssertEqual(ServerIdentityStore.defaultHostName(
+            computerName: "  ", kernelHostName: "",
+            lookup: { "studio.local" }), "studio.local")
+    }
+
     func testConfiguredNameIsSanitised() {
         // Control characters and newlines stripped, capped at 60 scalars — the
         // same rule as pairing labels, because the name reaches logs and clients.
