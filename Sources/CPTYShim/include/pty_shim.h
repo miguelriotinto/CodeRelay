@@ -5,7 +5,9 @@
 #include <termios.h>
 
 /// Fork a new process with a pseudo-terminal.
-/// Returns child PID to parent (>0), 0 to child, -1 on error.
+/// Returns child PID to parent (>0), 0 to child, -1 on error. The child comes
+/// back with every signal at its default disposition and none blocked, so the
+/// server's ignored SIGCHLD/SIGPIPE never reach the session's programs.
 int relay_forkpty(int *master_fd, struct winsize *ws);
 
 /// Set terminal window size on the given master fd.

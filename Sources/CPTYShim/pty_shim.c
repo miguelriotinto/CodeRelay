@@ -3,6 +3,7 @@
 #endif
 #include "pty_shim.h"
 #include <assert.h>
+#include <signal.h>
 #include <spawn.h>
 #include <errno.h>
 #include <unistd.h>
@@ -30,7 +31,24 @@
 #endif
 
 int relay_forkpty(int *master_fd, struct winsize *ws) {
-    return forkpty(master_fd, NULL, NULL, ws);
+    pid_t pid = forkpty(master_fd, NULL, NULL, ws);
+    if (pid == 0) {
+        // An IGNORED disposition survives exec, and a shell cannot undo one it
+        // was started with: every program run in the session inherits it. The
+        // server ignores SIGCHLD (auto-reap) and SIGPIPE (NIO), so without this
+        // a session's children had no SIGCHLD — apt's `waitpid` on
+        // dpkg-preconfigure failed with ECHILD — and pipelines never died of
+        // SIGPIPE. Hand the shell a clean slate: every signal default, none
+        // blocked. Both calls are async-signal-safe.
+        for (int sig = 1; sig < NSIG; sig++) {
+            if (sig == SIGKILL || sig == SIGSTOP) continue;
+            signal(sig, SIG_DFL);
+        }
+        sigset_t none;
+        sigemptyset(&none);
+        sigprocmask(SIG_SETMASK, &none, NULL);
+    }
+    return pid;
 }
 
 int relay_set_winsize(int fd, unsigned short rows, unsigned short cols) {

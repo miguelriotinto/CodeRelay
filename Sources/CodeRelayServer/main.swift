@@ -145,7 +145,9 @@ print("  WebSocket: \(wsHost):\(config.wsPort)")
 print("  Admin API: 127.0.0.1:\(config.adminPort)")
 print("  Identity:  \(identity.name) (\(identity.id.uuidString))")
 
-// Auto-reap child processes (PTY shells) to prevent zombies.
+// Auto-reap child processes (PTY shells) to prevent zombies. Ignored
+// dispositions are inherited across exec, so `relay_forkpty` resets them in
+// the child — a session must never see this.
 signal(SIGCHLD, SIG_IGN)
 
 // Wait for SIGINT/SIGTERM using async-safe signal handling.

@@ -73,6 +73,14 @@ coderelay setup
 Sessions running across the upgrade end with the old server. Update any
 keybinding or script that launches the Arch desktop client as `coderelay`.
 
+### Programs in a session get their signals back
+
+The server ignores SIGCHLD and SIGPIPE for itself, and every session's shell
+inherited that, as did everything run from it. On Linux, where the shell is
+started directly, programs that wait for their children then failed: `apt`
+stopped with `waitpid (10: No child processes)`, and pipelines did not end on
+a closed pipe. Sessions now start with default signal handling.
+
 ### Claude sessions on Linux hosts are recognised
 
 A session running Claude Code on a Linux host never showed as an agent
