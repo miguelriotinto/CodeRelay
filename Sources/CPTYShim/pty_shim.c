@@ -85,6 +85,35 @@ int relay_get_process_name(int pid, char *buf, int bufsize) {
     return 0;
 }
 
+int relay_get_process_argv0_name(int pid, char *buf, int bufsize) {
+    if (bufsize <= 0) return -1;
+    int mib[3] = { CTL_KERN, KERN_PROCARGS2, pid };
+    size_t size = 0;
+    if (sysctl(mib, 3, NULL, &size, NULL, 0) < 0) return -1;
+    char *args = malloc(size);
+    if (!args) return -1;
+    if (sysctl(mib, 3, args, &size, NULL, 0) < 0) { free(args); return -1; }
+    if (size < sizeof(int) + 2) { free(args); return -1; }
+    int argc = *(int *)args;
+    if (argc < 1) { free(args); return -1; }
+
+    const char *cursor = args + sizeof(int);
+    const char *end = args + size;
+    // Skip exec_path, then the padding NULs before argv[0] (layout below).
+    while (cursor < end && *cursor != '\0') cursor++;
+    while (cursor < end && *cursor == '\0') cursor++;
+    if (cursor >= end) { free(args); return -1; }
+
+    const char *argv0 = *cursor == '-' ? cursor + 1 : cursor;
+    const char *name = strrchr(argv0, '/');
+    name = name ? name + 1 : argv0;
+    if (name >= end || *name == '\0') { free(args); return -1; }
+    strncpy(buf, name, bufsize - 1);
+    buf[bufsize - 1] = '\0';
+    free(args);
+    return 0;
+}
+
 int relay_get_process_script_name(int pid, char *buf, int bufsize) {
     if (bufsize <= 0) return -1;
     int mib[3] = { CTL_KERN, KERN_PROCARGS2, pid };

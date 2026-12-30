@@ -73,6 +73,14 @@ coderelay setup
 Sessions running across the upgrade end with the old server. Update any
 keybinding or script that launches the Arch desktop client as `coderelay`.
 
+### Claude sessions on Linux hosts are recognised
+
+A session running Claude Code on a Linux host never showed as an agent
+session (no orange tab, no agent state): the native install is a `claude`
+symlink to a binary named after its version, and the Linux server named the
+process after that file. Detection now also checks the name the program was
+launched as.
+
 ### Image paste works on headless Linux hosts
 
 Pasting an image from a device into a session on a Linux host with no

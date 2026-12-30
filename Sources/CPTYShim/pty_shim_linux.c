@@ -162,6 +162,17 @@ int relay_get_process_name(int pid, char *buf, int bufsize) {
     return 0;
 }
 
+int relay_get_process_argv0_name(int pid, char *buf, int bufsize) {
+    if (bufsize <= 0) return -1;
+    char cmdline[4096];
+    ssize_t n = proc_read(pid, "cmdline", cmdline, sizeof(cmdline));
+    if (n <= 0 || cmdline[0] == '\0') return -1;
+    const char *argv0 = cmdline[0] == '-' ? cmdline + 1 : cmdline;
+    if (argv0[0] == '\0') return -1;
+    copy_basename(argv0, buf, bufsize);
+    return 0;
+}
+
 int relay_get_process_script_name(int pid, char *buf, int bufsize) {
     if (bufsize <= 0) return -1;
     char cmdline[4096];

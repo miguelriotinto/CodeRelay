@@ -36,6 +36,15 @@ int relay_get_process_name(int pid, char *buf, int bufsize);
 /// interpreter (e.g. `node /opt/homebrew/bin/codex` → returns "codex").
 int relay_get_process_script_name(int pid, char *buf, int bufsize);
 
+/// Get the basename of argv[0] — the name the program was launched as — with
+/// a login shell's leading '-' dropped. Returns 0 on success, -1 on error.
+///
+/// Not the same as `relay_get_process_name` when the program is reached
+/// through a symlink: Linux reports the RESOLVED executable there, so Claude
+/// Code's native install (`~/.local/bin/claude` → `…/versions/2.1.358`) is
+/// named "2.1.358" by that call and "claude" by this one.
+int relay_get_process_argv0_name(int pid, char *buf, int bufsize);
+
 /// Get the parent PID of the given PID via sysctl(KERN_PROC).
 /// Returns the PPID, or -1 on error.
 int relay_get_parent_pid(int pid);

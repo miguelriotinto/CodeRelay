@@ -500,9 +500,12 @@ public actor PTYSession: PTYSessionProtocol {
     /// Walks the process tree from `startingPid` up through parents (max 5 hops)
     /// looking for a known coding agent.
     ///
-    /// For each PID we check two names:
+    /// For each PID we check three names:
     /// 1. The executable basename (e.g. `claude`, `node`).
-    /// 2. `argv[1]` basename — the script path when the process is a script
+    /// 2. `argv[0]` basename — the name it was launched as. On Linux (1) is the
+    ///    resolved binary, and Claude Code's native install is a `claude`
+    ///    symlink to a file named after its version (`2.1.358`).
+    /// 3. `argv[1]` basename — the script path when the process is a script
     ///    interpreter. This is what catches Node/Python/Ruby-based agents
     ///    like `codex` whose binary is actually `node`.
     private static func detectAgentInProcessChain(startingPid: Int32) -> CodingAgent? {
@@ -519,6 +522,12 @@ public actor PTYSession: PTYSessionProtocol {
                 if let agent = CodingAgent.matching(processName: execName) {
                     return agent
                 }
+            }
+
+            var argv0Buf = [CChar](repeating: 0, count: 256)
+            if relay_get_process_argv0_name(pid, &argv0Buf, 256) == 0,
+               let agent = CodingAgent.matching(processName: String(cString: argv0Buf)) {
+                return agent
             }
 
             var scriptBuf = [CChar](repeating: 0, count: 256)
