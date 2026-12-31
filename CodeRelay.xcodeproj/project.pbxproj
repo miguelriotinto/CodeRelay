@@ -36,6 +36,7 @@
 		4F29A94546C0E93C9F4B41E4 /* TerminalScrollSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 134E10178F9FFB931A0DF690 /* TerminalScrollSyncTests.swift */; };
 		4FC3D0363147468C7CCA6BE8 /* AttachRemoteSessionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81DB257E1E21CA0D82D01A3B /* AttachRemoteSessionSheet.swift */; };
 		50C1E5530031846EE8C25965 /* TerminalHostViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C037E85CAE964D50A0D36618 /* TerminalHostViewTests.swift */; };
+		570119AF727C9CEB3F8EF669 /* TerminalHostReplayGridTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 287C4F740D462535ED637294 /* TerminalHostReplayGridTests.swift */; };
 		594B82B95E32F0529AC9A258 /* QRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 032B2629F2A1D548EB620340 /* QRScannerView.swift */; };
 		5FA79A317583249F9A7D5750 /* ScrollbackClearScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B79022C76038A88B6D8F9DB7 /* ScrollbackClearScanner.swift */; };
 		61B865F9D79CFC959FC07A8B /* TerminalContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF37B18586BBB7B511433716 /* TerminalContainerView.swift */; };
@@ -70,6 +71,7 @@
 		B560E8B503C7CD244BF9B997 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38421A166AFF766050FDADC2 /* AppSettings.swift */; };
 		B730C7991753987697101B78 /* CodeRelayIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 31934E65D66FC0191EE893C8 /* CodeRelayIcon.icns */; };
 		BD22B1489C449A3C4DC16E70 /* AddEditServerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B33AE8EE6C033A2403B7BF3 /* AddEditServerViewModel.swift */; };
+		BDD731E3B75746F350AA988B /* TerminalContainerReplayGridTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56CF908AAE12B499231018C4 /* TerminalContainerReplayGridTests.swift */; };
 		C5DD1A1FBD979234C8F1AFF8 /* TerminalPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C3AABD0A1EDCDF3D99C2813 /* TerminalPalette.swift */; };
 		C9DD34A70DE6928A07B69807 /* SleepWakeObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA2E1F5AF84C6C21754F2B59 /* SleepWakeObserver.swift */; };
 		CA0083BA8B5FD10C3726C545 /* PairWithHostSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3694216ED2375FD2BA6D9CD7 /* PairWithHostSheet.swift */; };
@@ -130,6 +132,7 @@
 		200D7FB7016273E202A9EE6A /* AddEditServerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddEditServerViewModel.swift; sourceTree = "<group>"; };
 		21A38CE4FB74E6043E82263E /* AppNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNotifications.swift; sourceTree = "<group>"; };
 		257C3C0F301DC6FDC8FBE404 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		287C4F740D462535ED637294 /* TerminalHostReplayGridTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalHostReplayGridTests.swift; sourceTree = "<group>"; };
 		2D40B83590E3F91399DC24BD /* AddEditServerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddEditServerView.swift; sourceTree = "<group>"; };
 		2F3077C18D3A47EDCAB73EEF /* CodeRelayApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CodeRelayApp.entitlements; sourceTree = "<group>"; };
 		31934E65D66FC0191EE893C8 /* CodeRelayIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = CodeRelayIcon.icns; sourceTree = "<group>"; };
@@ -144,6 +147,7 @@
 		4C4A4A53A54C85D2BDFE7327 /* WorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceView.swift; sourceTree = "<group>"; };
 		519C055662248EBE2FCC54F4 /* ServerListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerListView.swift; sourceTree = "<group>"; };
 		55719C3D9366D323E70ADB6D /* HubPreviewSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubPreviewSeed.swift; sourceTree = "<group>"; };
+		56CF908AAE12B499231018C4 /* TerminalContainerReplayGridTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalContainerReplayGridTests.swift; sourceTree = "<group>"; };
 		5A9C224C001A6A792F9D58C8 /* MenuBarActivityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarActivityTests.swift; sourceTree = "<group>"; };
 		5B33AE8EE6C033A2403B7BF3 /* AddEditServerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddEditServerViewModel.swift; sourceTree = "<group>"; };
 		60465BA09A0A9870E9E03B23 /* SessionCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCoordinator.swift; sourceTree = "<group>"; };
@@ -159,7 +163,6 @@
 		81DB257E1E21CA0D82D01A3B /* AttachRemoteSessionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachRemoteSessionSheet.swift; sourceTree = "<group>"; };
 		822211CDC993EFDD413DDB0E /* ServerListWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerListWindow.swift; sourceTree = "<group>"; };
 		82AA3DF58773D4439629F50D /* SessionSidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionSidebarView.swift; sourceTree = "<group>"; };
-		E46CD949787B69852ABD4480 /* CodeRelay */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CodeRelay; path = .; sourceTree = SOURCE_ROOT; };
 		8B851351A44A2F35CF7A6802 /* CodeRelayApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CodeRelayApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8EC6DB3C97F9D884F7FA21ED /* PairingViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingViewModel.swift; sourceTree = "<group>"; };
 		917DBD18EA67BBD605CA1766 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -192,6 +195,7 @@
 		DF4AE82B37372BCDEC01BEE7 /* AlertFieldSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertFieldSelectionTests.swift; sourceTree = "<group>"; };
 		DF9B94C1561AD623837857C0 /* AlertOverlayWindowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertOverlayWindowTests.swift; sourceTree = "<group>"; };
 		E340BF60CFB90BF92C05FA33 /* StatusColumnInset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusColumnInset.swift; sourceTree = "<group>"; };
+		E46CD949787B69852ABD4480 /* CodeRelay */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CodeRelay; path = .; sourceTree = SOURCE_ROOT; };
 		EA55B33A0DA53D357C897B22 /* SelectAllOnBeginEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectAllOnBeginEditing.swift; sourceTree = "<group>"; };
 		EF2A47966BF7049A7B54EE51 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		F070B78556144927C4A84E00 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -250,6 +254,7 @@
 				D6BB3A1D6049D2EA0735FD80 /* IOSServerHubTests.swift */,
 				1A6C9CCFEA72C0C565BAE0A9 /* SessionTabStripTests.swift */,
 				A2CFC7BC5339DF345BFEBDDE /* SidebarSectionsTests.swift */,
+				287C4F740D462535ED637294 /* TerminalHostReplayGridTests.swift */,
 				134E10178F9FFB931A0DF690 /* TerminalScrollSyncTests.swift */,
 				FF97F6314474452F10F2F8D1 /* TerminalSwipeScrollTests.swift */,
 				B452CB15EAFFD6C7EAF8272B /* UptimeRuleTests.swift */,
@@ -330,6 +335,7 @@
 				5A9C224C001A6A792F9D58C8 /* MenuBarActivityTests.swift */,
 				6A426CD664A31774ED1A6A27 /* MenuBarGroupingTests.swift */,
 				AE5AC490671735ED0BB142CA /* SessionNavigationTests.swift */,
+				56CF908AAE12B499231018C4 /* TerminalContainerReplayGridTests.swift */,
 				C037E85CAE964D50A0D36618 /* TerminalHostViewTests.swift */,
 			);
 			path = CodeRelayMacTests;
@@ -650,6 +656,7 @@
 				F6D838BE9B9BC00A46A2F11C /* MenuBarActivityTests.swift in Sources */,
 				9948AD2E248DEF5CD323C4F3 /* MenuBarGroupingTests.swift in Sources */,
 				81236181959BA642708E2E5B /* SessionNavigationTests.swift in Sources */,
+				BDD731E3B75746F350AA988B /* TerminalContainerReplayGridTests.swift in Sources */,
 				50C1E5530031846EE8C25965 /* TerminalHostViewTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -664,6 +671,7 @@
 				0C0A0EE581AC69F36F504CAD /* IOSServerHubTests.swift in Sources */,
 				8C567E78550EE11000CF1B27 /* SessionTabStripTests.swift in Sources */,
 				7BBBBB2576B608895E662A8A /* SidebarSectionsTests.swift in Sources */,
+				570119AF727C9CEB3F8EF669 /* TerminalHostReplayGridTests.swift in Sources */,
 				4F29A94546C0E93C9F4B41E4 /* TerminalScrollSyncTests.swift in Sources */,
 				737A97F8F5248D8FB46D8342 /* TerminalSwipeScrollTests.swift in Sources */,
 				DDBD4C29C54835F8E4DDD4FA /* UptimeRuleTests.swift in Sources */,

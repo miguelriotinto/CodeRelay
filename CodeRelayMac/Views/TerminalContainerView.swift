@@ -65,6 +65,17 @@ final class PasteAwareTerminalView: TerminalView {
     }
 }
 
+extension PasteAwareTerminalView {
+    /// The emulator's width, and the text of one visible row. The test bundle
+    /// cannot link SwiftTerm itself (it is linked statically into the app), so
+    /// tests read the screen through these.
+    var gridColumns: Int { getTerminal().cols }
+
+    func visibleLine(_ row: Int) -> String {
+        getTerminal().getLine(row: row)?.translateToString(trimRight: true) ?? ""
+    }
+}
+
 /// Holds a PasteAwareTerminalView alongside its SwiftTerm delegate (coordinator)
 /// so the delegate's strong reference outlives any single SwiftUI render.
 final class CachedTerminal {
@@ -149,8 +160,14 @@ struct TerminalContainerView: NSViewRepresentable {
                 view.needsDisplay = true
             }
         }
-        // Order matters: terminalReady() flushes pending buffer through the newly-wired callback
-        viewModel.terminalReady()
+        // Order matters: terminalReady() flushes the pending buffer through the
+        // newly-wired callback — and only once the terminal has its real grid
+        // (see `TerminalHostView.runWhenSized`).
+        if let sizedHost = host as? TerminalHostView {
+            sizedHost.runWhenSized { [weak viewModel] in viewModel?.terminalReady() }
+        } else {
+            viewModel.terminalReady()
+        }
 
         if context.coordinator.lastFocusedId != activeId {
             context.coordinator.lastFocusedId = activeId

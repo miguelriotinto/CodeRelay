@@ -15,8 +15,43 @@ final class TerminalHostView: NSView {
     /// The smallest gap between the window's content edge and the text.
     static let minimumMargin: CGFloat = 12
 
+    /// Held by `runWhenSized` until the first layout that has a size.
+    private var whenSized: (() -> Void)?
+
+    private var hasSize: Bool { bounds.width > 0 && bounds.height > 0 }
+
     override func layout() {
         super.layout()
+        frameTerminals()
+        if hasSize, let action = whenSized {
+            whenSized = nil
+            action()
+        }
+    }
+
+    /// Runs `action` once the host has a size and every terminal in it is
+    /// framed to that size — now if it already has one, else on the first
+    /// layout that does. A later call replaces an action still waiting.
+    ///
+    /// This is the gate for handing a terminal its buffered replay. SwiftUI
+    /// calls the first `updateNSView` of a new host (the first session, and
+    /// every cross-server switch) before it sizes it, and a terminal view made
+    /// there is SwiftTerm's default 80×25. A replay fed then puts a redraw the
+    /// program drew for the real width into 80 columns — every word past column
+    /// 80 clamped to the last column, one per line — and nothing repaints it:
+    /// the size the view reports afterwards equals the PTY's, so no SIGWINCH.
+    func runWhenSized(_ action: @escaping () -> Void) {
+        guard hasSize else {
+            whenSized = action
+            needsLayout = true
+            return
+        }
+        whenSized = nil
+        frameTerminals()
+        action()
+    }
+
+    private func frameTerminals() {
         for case let terminal as TerminalView in subviews {
             let scale = window?.backingScaleFactor ?? 2
             let cell = Self.cellWidth(font: terminal.font, scale: scale)

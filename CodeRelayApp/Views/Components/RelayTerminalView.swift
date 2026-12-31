@@ -379,6 +379,46 @@ final class CachedIOSTerminal {
     }
 }
 
+/// The plain view the cached terminals are pinned inside. Its one job beyond
+/// that is `runWhenSized`: the gate for handing a terminal its buffered replay.
+///
+/// SwiftUI calls the first `updateUIView` of a new host (the first session, and
+/// every cross-server switch) before it sizes it, and a terminal view made
+/// there is SwiftTerm's default 80×25. A replay fed then puts a redraw the
+/// program drew for the real grid into that one — positions past it clamped,
+/// one word per line on a wide pane — and nothing repaints it: the size the
+/// view reports afterwards equals the PTY's, so no SIGWINCH.
+final class SizedTerminalHost: UIView {
+    /// Held by `runWhenSized` until the first layout that has a size.
+    private var whenSized: (() -> Void)?
+
+    private var hasSize: Bool { bounds.width > 0 && bounds.height > 0 }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard hasSize, let action = whenSized else { return }
+        whenSized = nil
+        // `super` only positioned the terminals; lay them out too, so each has
+        // resized its grid before the replay reaches it.
+        for subview in subviews { subview.layoutIfNeeded() }
+        action()
+    }
+
+    /// Runs `action` once the host has a size and its terminals are laid out to
+    /// it — now if it already has one, else on the first layout that does. A
+    /// later call replaces an action still waiting.
+    func runWhenSized(_ action: @escaping () -> Void) {
+        guard hasSize else {
+            whenSized = action
+            setNeedsLayout()
+            return
+        }
+        whenSized = nil
+        layoutIfNeeded()
+        action()
+    }
+}
+
 /// SwiftUI host that shows the coordinator's cached terminal for the active
 /// session. Creates a new cached terminal on first use and registers it with
 /// the coordinator so subsequent resumes can ask the server to skip the
@@ -397,7 +437,7 @@ struct TerminalHostView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UIView {
-        let host = UIView(frame: .zero)
+        let host = SizedTerminalHost(frame: .zero)
         host.backgroundColor = .black
         context.coordinator.installKeyboardObservers()
         context.coordinator.installFocusObservers { [weak host] in
@@ -455,10 +495,15 @@ struct TerminalHostView: UIViewRepresentable {
         // `terminalReady` is itself idempotent, but `updateUIView` fires on every
         // coordinator publish. Only dispatch once per session to avoid the
         // guard + pending-buffer flush loop cost on each update pass. Tracking
-        // by session id doubles as the session-switch reset.
+        // by session id doubles as the session-switch reset. Ready only once the
+        // terminal has its real grid (see `SizedTerminalHost`).
         if context.coordinator.readiedSessionId != activeId {
             context.coordinator.readiedSessionId = activeId
-            viewModel.terminalReady()
+            if let sizedHost = host as? SizedTerminalHost {
+                sizedHost.runWhenSized { [weak viewModel] in viewModel?.terminalReady() }
+            } else {
+                viewModel.terminalReady()
+            }
         }
 
         // Hide the built-in input accessory once per terminal (idempotent, but
