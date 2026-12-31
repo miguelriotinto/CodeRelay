@@ -37,11 +37,11 @@ android {
         applicationId = "com.singular.coderelay"
         minSdk = 28
         targetSdk = 34
-        // M72 version. Milestone naming ("0.3-m72") chosen over a bare "1.0"
+        // M73 version. Milestone naming ("0.3-m73") chosen over a bare "1.0"
         // so the version string stays honest about the pre-1.0 milestone cadence;
         // the App "About" section reads this via BuildConfig (buildConfig = true).
-        versionCode = 71
-        versionName = "0.3-m72"
+        versionCode = 72
+        versionName = "0.3-m73"
     }
 
     buildFeatures {
