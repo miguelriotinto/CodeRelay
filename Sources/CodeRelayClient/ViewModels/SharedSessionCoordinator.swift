@@ -853,6 +853,16 @@ open class SharedSessionCoordinator: ObservableObject, SessionCoordinating, Serv
             sessionLoadPhase = .attaching
             lastLoadFailed = false
             wireTerminalOutput(to: id)
+            // ...but until the detach below returns, what the socket carries is
+            // still the PREVIOUS session's output, so it stays routed there. Fed
+            // to the incoming terminal it is not just stray text: an agent
+            // answers the focus-out report and the resize of a switch by
+            // re-sending its mouse-tracking enable (`CSI ?1003h ?1006h`), and a
+            // shell's emulator that took it reported every mouse move to bash,
+            // which printed `35;37;72M…` at the prompt.
+            if let previousId, previousId != id {
+                routeTerminalOutput(to: previousId)
+            }
 
             // Optimistic: publish the selection now so the sidebar highlight and
             // the terminal swap immediately. Everything below is bookkeeping the
@@ -866,6 +876,8 @@ open class SharedSessionCoordinator: ObservableObject, SessionCoordinating, Serv
                 if previousId != nil {
                     try? await controller.detach()
                 }
+                // Nothing is attached now; the next frames are the resume's.
+                self.routeTerminalOutput(to: id)
                 // Read the grid HERE, after the awaited detach, not before it:
                 // the server's `takeGrid` is request-grid-wins and discards a
                 // deferred resize, so a grid captured earlier would beat the
@@ -1222,13 +1234,22 @@ open class SharedSessionCoordinator: ObservableObject, SessionCoordinating, Serv
 
     // MARK: - Wire Output (subclasses may override to add platform callbacks)
 
+    /// Points the socket's binary output at `sessionId`'s view model.
+    ///
+    /// Output frames carry no session id: a frame belongs to whatever is
+    /// attached on the wire when the server sent it. So this must follow the
+    /// ATTACHMENT, not the selection — see the detach in `switchToSession`.
+    private func routeTerminalOutput(to sessionId: UUID) {
+        connection.onTerminalOutput = { [weak self] data in
+            self?.terminalViewModels[sessionId]?.receiveOutput(data)
+        }
+    }
+
     open func wireTerminalOutput(to sessionId: UUID) {
         if agentSessions[sessionId] != nil {
             terminalViewModels[sessionId]?.isAgentActive = true
         }
-        connection.onTerminalOutput = { [weak self] data in
-            self?.terminalViewModels[sessionId]?.receiveOutput(data)
-        }
+        routeTerminalOutput(to: sessionId)
         terminalViewModels[sessionId]?.onTitleChanged = { [weak self] title in
             self?.terminalTitles[sessionId] = title
         }

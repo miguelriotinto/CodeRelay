@@ -1064,6 +1064,13 @@ class SessionCoordinator(
             }
             terminalCache.view(id)?.beginReplay()
             wireTerminalOutput(id) // BEFORE resume (route replay frames correctly).
+            // ...but until the detach below returns, what the socket carries is
+            // still the PREVIOUS session's output, so it stays routed there. Fed
+            // to the incoming terminal it is not just stray text: an agent
+            // answers the focus-out and resize of a switch by re-sending its
+            // mouse-tracking enable (CSI ?1003h ?1006h), and a shell's emulator
+            // that took it reported every mouse move to bash.
+            if (previousId != null && previousId != id) routeTerminalOutput(previousId)
 
             // A replay WILL follow this resume (beginReplay above), so the phase
             // hands off to the vm hooks installed by wireTerminalOutput:
@@ -1073,6 +1080,8 @@ class SessionCoordinator(
             val epoch = attachEpoch
             authCoordinator.withAuth {
                 if (previousId != null) runCatching { sessionController.detach() }
+                // Nothing is attached now; the next frames are the resume's.
+                routeTerminalOutput(id)
                 val g = grid
                 sessionController.resumeSession(id, skipReplay = false, cols = g?.first, rows = g?.second)
             }
@@ -1432,6 +1441,18 @@ class SessionCoordinator(
     private fun newTerminalVm() = TerminalSessionVm(scope = scope)
 
     /**
+     * Points the socket's binary output at the VM for [sessionId]. Output frames
+     * carry no session id: a frame belongs to whatever is attached on the wire
+     * when the server sent it, so this follows the ATTACHMENT, not the
+     * selection — see the detach in [switchToSession].
+     */
+    private fun routeTerminalOutput(sessionId: UUID) {
+        connection.onTerminalOutput = { data ->
+            terminalCache.view(sessionId)?.receiveOutput(data)
+        }
+    }
+
+    /**
      * Routes the connection's binary terminal output to the VM for [sessionId].
      * The connection has a single `onTerminalOutput` slot, so wiring a new
      * session replaces the previous routing — exactly the Swift single-slot model
@@ -1443,9 +1464,7 @@ class SessionCoordinator(
         // the next `sessionActivity` event (SharedSessionCoordinator.swift:636-638).
         terminalCache.view(sessionId)?.isAgentActive =
             activityCoordinator.isRunningAgent(sessionId)
-        connection.onTerminalOutput = { data ->
-            terminalCache.view(sessionId)?.receiveOutput(data)
-        }
+        routeTerminalOutput(sessionId)
         // Loading-phase hooks. Both are gated on this still being the ACTIVE
         // session so a replay for a session the user has already switched away
         // from can neither tick the counter nor dismiss the overlay for the one

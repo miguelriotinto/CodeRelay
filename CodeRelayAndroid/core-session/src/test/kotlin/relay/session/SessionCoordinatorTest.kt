@@ -143,6 +143,46 @@ class SessionCoordinatorTest {
     }
 
     // -------------------------------------------------------------------------
+    // SWITCH: output frames carry no session id, so until the detach returns the
+    // socket still carries the PREVIOUS session's output. An agent answers the
+    // focus-out and resize of a switch by re-sending its mouse-tracking enable
+    // (CSI ?1003h ?1006h); fed to the incoming shell's emulator, every mouse
+    // move was then reported to bash and printed as `35;37;72M…` at the prompt.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `output arriving before the detach returns never reaches the incoming session`() = runTest {
+        val log = CallLog()
+        val surface = FakeConnectionSurface(log)
+        val conn = FakeCoordinatorConnection(log)
+        val agent = UUID.randomUUID()
+        val shell = UUID.randomUUID()
+        val store = FakeOwnershipStore(log)
+        surface.sessionsOnServer = listOf(session(agent, "Arya"), session(shell, "Bran"))
+        val coord = SessionCoordinator(this, conn, SessionController(surface), "tok", store, config)
+        coord.switchToSession(agent)
+        advanceUntilIdle()
+
+        // The agent, still attached while the detach is in flight, sends its enable.
+        val enable = "\u001B[?1003h\u001B[?1006h".toByteArray(Charsets.ISO_8859_1)
+        surface.sendGate = { if (it is ClientMessage.SessionDetach) conn.onTerminalOutput?.invoke(enable) }
+        coord.switchToSession(shell)
+        advanceUntilIdle()
+        assertEquals(shell, coord.activeSessionId.value)
+
+        val vm = coord.terminalCache.view(shell)!!
+        val fed = StringBuilder()
+        vm.onTerminalOutput = { fed.append(String(it, Charsets.ISO_8859_1)) }
+        vm.terminalReady()
+        conn.onTerminalOutput?.invoke("$ ".toByteArray()) // the shell's own replay
+        conn.deliver(ServerMessage.ReplayComplete(shell))
+        advanceUntilIdle()
+
+        assertFalse("?1003h" in fed, "the previous session's output must not reach the incoming session")
+        assertTrue("$ " in fed, "once the detach has returned, the output is the incoming session's")
+    }
+
+    // -------------------------------------------------------------------------
     // SWITCH then replay_complete → active VM endReplay() flushes.
     // We assert via a wired output handler: beginReplay buffers, endReplay flushes.
     // -------------------------------------------------------------------------
