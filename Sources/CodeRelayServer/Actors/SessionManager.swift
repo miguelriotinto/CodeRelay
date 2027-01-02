@@ -455,9 +455,10 @@ public actor SessionManager {
     @discardableResult
     public func addActivityObserver(
         tokenId: String,
+        isAlive: (@Sendable () -> Bool)? = nil,
         callback: @escaping ActivityObserver
     ) -> UUID {
-        let observerId = activityObservers.add(tokenId: tokenId, callback: callback)
+        let observerId = activityObservers.add(tokenId: tokenId, isAlive: isAlive, callback: callback)
 
         // Push current (cached) activity state for this token's sessions so the
         // client doesn't wait for a change event to render correct state.
@@ -577,9 +578,10 @@ public actor SessionManager {
     @discardableResult
     public func addStealObserver(
         tokenId: String,
+        isAlive: (@Sendable () -> Bool)? = nil,
         callback: @escaping StealObserver
     ) -> UUID {
-        stealObservers.add(tokenId: tokenId, callback: callback)
+        stealObservers.add(tokenId: tokenId, isAlive: isAlive, callback: callback)
     }
 
     public func removeStealObserver(id: UUID) {
@@ -599,9 +601,10 @@ public actor SessionManager {
     @discardableResult
     public func addEndObserver(
         tokenId: String,
+        isAlive: (@Sendable () -> Bool)? = nil,
         callback: @escaping EndObserver
     ) -> UUID {
-        endObservers.add(tokenId: tokenId, callback: callback)
+        endObservers.add(tokenId: tokenId, isAlive: isAlive, callback: callback)
     }
 
     public func removeEndObserver(id: UUID) {
@@ -620,9 +623,10 @@ public actor SessionManager {
     @discardableResult
     public func addRenameObserver(
         tokenId: String,
+        isAlive: (@Sendable () -> Bool)? = nil,
         callback: @escaping RenameObserver
     ) -> UUID {
-        renameObservers.add(tokenId: tokenId, callback: callback)
+        renameObservers.add(tokenId: tokenId, isAlive: isAlive, callback: callback)
     }
 
     public func removeRenameObserver(id: UUID) {
@@ -631,9 +635,10 @@ public actor SessionManager {
 
     // MARK: - Periodic Cleanup
 
-    /// Evict observers older than `olderThan` seconds. Called periodically from
-    /// main.swift to prevent unbounded growth when handlers die without running
-    /// `cleanupSession()` (crash, panic, network partition).
+    /// Evict observers older than `olderThan` seconds whose connection is gone
+    /// (`isAlive`). Called periodically from main.swift to prevent unbounded
+    /// growth when handlers die without running `cleanupSession()` (crash,
+    /// panic). Never by age alone — see `ObserverRegistry.purgeStale`.
     public func purgeStaleObservers(olderThan seconds: TimeInterval) {
         let cutoff = Date().addingTimeInterval(-seconds)
         let purged = activityObservers.purgeStale(olderThan: cutoff)

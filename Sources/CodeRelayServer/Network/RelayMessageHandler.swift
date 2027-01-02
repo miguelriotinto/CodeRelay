@@ -369,6 +369,10 @@ final class RelayMessageHandler: ChannelInboundHandler, @unchecked Sendable {
         let gateLimiter = self.rateLimiter
         let gateIP = self.remoteIP
         let observerCtx = UnsafeTransfer(context)
+        // What keeps this connection's observers through the periodic purge:
+        // they are stale when the channel is gone, not when they are old.
+        let channel = context.channel
+        let isAlive: @Sendable () -> Bool = { channel.isActive }
         let clientVersion = clientProtocolVersion ?? 0
 
         bridgeToEventLoop(
@@ -407,7 +411,7 @@ final class RelayMessageHandler: ChannelInboundHandler, @unchecked Sendable {
                 // The channel can still go inactive while these three actor
                 // calls are in flight; the `isCleanedUp` check in `onSuccess`
                 // covers that case by unregistering what we just installed.
-                let activityId = await manager.addActivityObserver(tokenId: info.id) {
+                let activityId = await manager.addActivityObserver(tokenId: info.id, isAlive: isAlive) {
                     [weak self] sessionId, activity, agent, agentState, title, workingDir in
                     observerCtx.value.eventLoop.execute {
                         self?.sendServerMessage(
@@ -417,7 +421,7 @@ final class RelayMessageHandler: ChannelInboundHandler, @unchecked Sendable {
                         )
                     }
                 }
-                let stealId = await manager.addStealObserver(tokenId: info.id) { [weak self] sessionId in
+                let stealId = await manager.addStealObserver(tokenId: info.id, isAlive: isAlive) { [weak self] sessionId in
                     observerCtx.value.eventLoop.execute {
                         guard let self else { return }
                         // Always forward the stolen notification so the client
@@ -430,7 +434,7 @@ final class RelayMessageHandler: ChannelInboundHandler, @unchecked Sendable {
                         self.sendServerMessage(.sessionStolen(sessionId: sessionId), context: observerCtx.value)
                     }
                 }
-                let endId = await manager.addEndObserver(tokenId: info.id) { [weak self] sessionId, reason in
+                let endId = await manager.addEndObserver(tokenId: info.id, isAlive: isAlive) { [weak self] sessionId, reason in
                     observerCtx.value.eventLoop.execute {
                         guard let self else { return }
                         // Not excluding our own connection: if this connection was
@@ -445,7 +449,7 @@ final class RelayMessageHandler: ChannelInboundHandler, @unchecked Sendable {
                         self.sendServerMessage(.sessionEnded(sessionId: sessionId, reason: reason), context: observerCtx.value)
                     }
                 }
-                let renameId = await manager.addRenameObserver(tokenId: info.id) { [weak self] sessionId, name in
+                let renameId = await manager.addRenameObserver(tokenId: info.id, isAlive: isAlive) { [weak self] sessionId, name in
                     observerCtx.value.eventLoop.execute {
                         self?.sendServerMessage(.sessionRenamed(sessionId: sessionId, name: name), context: observerCtx.value)
                     }

@@ -293,6 +293,51 @@ final class SessionObserverTests: SessionManagerTestCase {
         XCTAssertEqual(afterCount, 0, "All observers should have been purged with 0s cutoff")
     }
 
+    /// The reported bug: a Mac that had been connected for more than an hour
+    /// kept showing a session another device had attached. The periodic purge
+    /// evicted observers by AGE, so every connection that stayed up past the
+    /// cutoff silently lost its pushes — the log line was "Purged 4 stale
+    /// observer(s)", one live connection's four — and the takeover had nobody
+    /// to tell.
+    func testPurgeKeepsTheObserversOfAConnectionThatIsStillAlive() async throws {
+        let (_, owner) = try await createTestToken()
+        let (_, other) = try await createTestToken()
+        let manager = makeManager()
+        let session = try await manager.createSession(tokenId: owner.id)
+
+        let stolen = StolenLog()
+        _ = await manager.addStealObserver(tokenId: owner.id, isAlive: { true }) { id in
+            Task { await stolen.append(id) }
+        }
+        _ = await manager.addActivityObserver(tokenId: owner.id, isAlive: { true }) { _, _, _, _, _, _ in }
+        _ = await manager.addEndObserver(tokenId: owner.id, isAlive: { true }) { _, _ in }
+        _ = await manager.addRenameObserver(tokenId: owner.id, isAlive: { true }) { _, _ in }
+
+        // Older than the cutoff (one second in the future, so no clock tick
+        // can make an entry "too new"), but its connection is up.
+        await manager.purgeStaleObservers(olderThan: -1)
+        let count = await manager._testOnly_observerCount
+        XCTAssertEqual(count, 4, "a live connection keeps its observers, however old")
+
+        _ = try await manager.attachSession(id: session.id, tokenId: other.id)
+        try await Task.sleep(for: .milliseconds(50))
+        let ids = await stolen.all()
+        XCTAssertEqual(ids, [session.id], "the previous owner is told its session was taken")
+    }
+
+    /// What the purge is for: a handler that died without `cleanupSession()`.
+    func testPurgeRemovesTheObserversOfADeadConnection() async throws {
+        let (_, tokenInfo) = try await createTestToken()
+        let manager = makeManager()
+
+        _ = await manager.addStealObserver(tokenId: tokenInfo.id, isAlive: { false }) { _ in }
+        _ = await manager.addRenameObserver(tokenId: tokenInfo.id, isAlive: { false }) { _, _ in }
+
+        await manager.purgeStaleObservers(olderThan: -1)
+        let count = await manager._testOnly_observerCount
+        XCTAssertEqual(count, 0)
+    }
+
     /// The periodic entry point must evict terminal sessions with no session
     /// lifecycle event to piggyback on. Every in-tree `purgeTerminalSessions()`
     /// call sits on a create/terminate/exit path, so a purge that only ran from
@@ -374,4 +419,10 @@ final class SessionObserverTests: SessionManagerTestCase {
         let survivor = try await manager.inspectSession(id: live.id)
         XCTAssertEqual(survivor.id, live.id, "Live session must survive the sweep")
     }
+}
+
+private actor StolenLog {
+    private var ids: [UUID] = []
+    func append(_ id: UUID) { ids.append(id) }
+    func all() -> [UUID] { ids }
 }

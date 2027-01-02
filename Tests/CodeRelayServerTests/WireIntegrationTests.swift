@@ -179,6 +179,33 @@ final class WireIntegrationTests: XCTestCase {
         await client.close()
     }
 
+    /// A connection that has simply stayed up must still be told when another
+    /// device takes one of its sessions. The periodic observer purge used to
+    /// evict by age, so after an hour a live client got no pushes at all and
+    /// kept a session in its list that another device was already using.
+    func testALongLivedConnectionStillLearnsItsSessionWasTaken() async throws {
+        let fixture = try WireTestServer()
+        try await fixture.start()
+        defer { Task { await fixture.stop() } }
+        let (ownerToken, _) = try await fixture.mintToken(label: "mac")
+        let (_, takerInfo) = try await fixture.mintToken(label: "phone")
+
+        let owner = try await fixture.authenticatedClient(token: ownerToken)
+        let sessionId = try await owner.createSession(name: "shared")
+
+        // The purge runs with a cutoff this connection's observers are older than.
+        await fixture.sessionManager.purgeStaleObservers(olderThan: -1)
+
+        _ = try await fixture.sessionManager.attachSession(id: sessionId, tokenId: takerInfo.id)
+        let seen = await owner.drain(idle: .milliseconds(300))
+        let stolen = seen.compactMap { event -> UUID? in
+            if case .message(.sessionStolen(let id)) = event { return id }
+            return nil
+        }
+        XCTAssertEqual(stolen, [sessionId])
+        await owner.close()
+    }
+
     /// Regression: creating a session must NOT send the creating connection a
     /// `session_stolen` push for the session it just created.
     func testCreateSessionDoesNotSelfSteal() async throws {

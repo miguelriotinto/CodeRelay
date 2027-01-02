@@ -391,7 +391,7 @@ hook-based state authority (F6).
 
 ### Observer Cleanup (Server)
 
-`SessionManager`'s observer dictionaries (`stateObservers`, `activityObservers`) are normally cleaned by `cleanupSession()`. A background task in `main.swift` purges entries older than 1 h every 30 min as a safety net for handlers that die without cleanup (crash, panic, network partition). Without this, observer entries grew unbounded.
+`SessionManager`'s observer dictionaries (`stateObservers`, `activityObservers`) are normally cleaned by `cleanupSession()`. A background task in `main.swift` purges entries every 30 min as a safety net for handlers that die without cleanup (crash, panic): an entry goes only when it is older than 1 h **and its connection is gone** (`isAlive`, the channel's `isActive`, passed by `RelayMessageHandler` at registration). Never by age alone — that purge cut every connection that stayed up past an hour off from all four pushes (activity, `session_stolen`, `session_ended`, rename; the log line was "Purged 4 stale observer(s)"), so a Mac kept showing a session an iPhone had already attached. Without the purge, observer entries grew unbounded.
 
 ### Graceful Shutdown
 
